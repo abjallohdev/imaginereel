@@ -38,6 +38,11 @@ async function Finance({ searchParams }: { searchParams: Search }) {
     booking_id: [...bookings.rows].reverse().map((b) => ({ value: b.id, label: `${b.client_name}, ${b.starts_at.slice(0, 10)}` })),
   };
   const used = CURRENCIES.filter((c) => finance.rows.some((e) => e.currency === c));
+  // A steady list, so the tabs stay put when you choose one: recent years, next year,
+  // and any other year that has entries.
+  const years = [
+    ...new Set([thisYear - 2, thisYear - 1, thisYear, thisYear + 1, year, ...finance.rows.map((e) => Number(e.entry_date.slice(0, 4)))]),
+  ].sort((a, b) => a - b);
   const entryRows = inYear.map((e) => ({ ...e, project: (e.project_id && projectName.get(e.project_id)) || "" }));
   const performanceRows = projects.rows.flatMap((p) =>
     used.flatMap((currency) => {
@@ -69,7 +74,7 @@ async function Finance({ searchParams }: { searchParams: Search }) {
         <LinkTabs
           label="Year"
           value={String(year)}
-          items={[year - 1, year, year + 1].map((y) => ({ value: String(y), label: String(y), href: `/admin/finance?year=${y}` }))}
+          items={years.map((y) => ({ value: String(y), label: String(y), href: `/admin/finance?year=${y}` }))}
         />
 
         {used.length === 0 ? (
