@@ -126,7 +126,7 @@ async function Today() {
           </Link>
         }
       />
-      <div className="grid min-w-0 gap-4 p-4 md:p-6">
+      <div className="grid min-w-0 gap-6 p-4 md:p-6">
         <div className={`grid grid-cols-2 gap-4 ${isAdmin ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
           {stats.map((s) => (
             <Link key={s.label} href={s.href}>
@@ -140,14 +140,16 @@ async function Today() {
           ))}
         </div>
 
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          <Panel title="In the studio today" note={`${free} ${free === 1 ? "room" : "rooms"} with nothing booked`} empty="No bookings today.">
+        <section className="grid gap-3">
+          <h2 className="text-sm font-medium text-muted-foreground">In the studio</h2>
+          <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
+            <Panel title="In the studio today" note={free === 0 ? "Every room has a booking" : `${free} ${free === 1 ? "room" : "rooms"} with nothing booked`} empty="No bookings today.">
             {todays.map((b) => bookingRow(b, false))}
           </Panel>
-          <Panel title="Next 7 days" empty="Nothing booked yet.">
+            <Panel title="Next 7 days" empty="Nothing booked yet.">
             {later.map((b) => bookingRow(b, true))}
           </Panel>
-          <Panel title="Crew and kit out today" empty="No one is assigned today.">
+            <Panel title="Crew and kit out today" empty="No one is assigned today.">
             {onToday.map((a) => (
               <Row
                 key={a.id}
@@ -158,17 +160,12 @@ async function Today() {
               />
             ))}
           </Panel>
-          <Panel title="Equipment reminders" note="Late returns, servicing, insurance and hire dates" empty="Nothing to chase.">
-            {reminders(kit.rows, loans.rows, new Date()).map((r) => (
-              <Row key={`${r.itemId}-${r.detail}`} href={`/admin/equipment/${r.itemId}`} title={r.title} late={r.late} detail={r.detail} />
-            ))}
-          </Panel>
-          <Panel title="Contracts & releases" note="Expiring, expired, or unsigned on work underway" empty="Nothing to chase.">
-            {legalReminders(paperwork.rows, projects.rows, today).map((r) => (
-              <Row key={r.id} href="/admin/legal" title={r.title} late={r.late} detail={r.detail} />
-            ))}
-          </Panel>
-          <Panel title="Client deliverables" note="Overdue or due within a week" empty="Nothing due.">
+          </div>
+        </section>
+        <section className="grid gap-3">
+          <h2 className="text-sm font-medium text-muted-foreground">Work due</h2>
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <Panel title="Client deliverables" note="Overdue or due within a week" empty="Nothing due.">
             {due.map((d) => (
               <Row
                 key={d.id}
@@ -180,7 +177,7 @@ async function Today() {
               />
             ))}
           </Panel>
-          <Panel title="Tasks" note="Overdue or due within a week" empty="Nothing due.">
+            <Panel title="Tasks" note="Overdue or due within a week" empty="Nothing due.">
             {todo.map((t) => (
               <Row
                 key={t.id}
@@ -192,7 +189,27 @@ async function Today() {
               />
             ))}
           </Panel>
-          {isAdmin ? (
+          </div>
+        </section>
+        <section className="grid gap-3">
+          <h2 className="text-sm font-medium text-muted-foreground">Needs attention</h2>
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <Panel title="Equipment reminders" note="Late returns, servicing, insurance and hire dates" empty="Nothing to chase.">
+            {reminders(kit.rows, loans.rows, new Date()).map((r) => (
+              <Row key={`${r.itemId}-${r.detail}`} href={`/admin/equipment/${r.itemId}`} title={r.title} late={r.late} detail={r.detail} />
+            ))}
+          </Panel>
+            <Panel title="Contracts & releases" note="Expiring, expired, or unsigned on work underway" empty="Nothing to chase.">
+            {legalReminders(paperwork.rows, projects.rows, today).map((r) => (
+              <Row key={r.id} href="/admin/legal" title={r.title} late={r.late} detail={r.detail} />
+            ))}
+          </Panel>
+          </div>
+        </section>
+        {isAdmin ? (
+        <section className="grid gap-3">
+          <h2 className="text-sm font-medium text-muted-foreground">Money</h2>
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             <Panel title="Overdue invoices" note="Past their due date and not fully paid" empty="Nothing overdue.">
               {overdue.map(({ doc, balance }) => (
                 <Row
@@ -205,8 +222,6 @@ async function Today() {
                 />
               ))}
             </Panel>
-          ) : null}
-          {isAdmin ? (
             <Panel title="Unpaid balances" note="Agreed fees not yet fully received" empty="Nothing outstanding.">
               {owed.map((o) => {
                 const booking = jobs.get(o.jobId) ?? bookings.rows.find((b) => b.id === o.jobId);
@@ -221,8 +236,9 @@ async function Today() {
                 );
               })}
             </Panel>
-          ) : null}
-        </div>
+          </div>
+        </section>
+        ) : null}
       </div>
     </>
   );
