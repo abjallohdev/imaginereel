@@ -7,7 +7,7 @@ type Props = {
   id?: string;
   plate?: { num: string; title: string };
   centered?: boolean;
-  image: { file: string; alt: string; mobilePos?: string };
+  image: { src: string; alt: string; mobilePos?: string };
   eyebrow?: string;
   /** Heading split on the <br/>: [first line, emphasised second line]. */
   heading: [string, string];
@@ -58,7 +58,7 @@ export function CineSection({
       id={id}
     >
       {plate ? <SectionNumber num={plate.num} title={plate.title} /> : null}
-      <Pic file={image.file} alt={image.alt} mobilePos={image.mobilePos} />
+      <Pic src={image.src} alt={image.alt} mobilePos={image.mobilePos} />
       <div className="shade" />
       <div className="copy">
         <div className="inner">

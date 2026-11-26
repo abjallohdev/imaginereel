@@ -7,15 +7,15 @@ event, film, audio and photography services, space hire and lead-capture forms.
 
 1. Confirm the contact details. The flyer prints the phone as `+232 (0075077627)`, used here as
    `+232 75 077627`, and the email and website are on different domains.
-2. Approve the copy in `src/lib/content.ts`: event facts come from the flyer, the service and hire
-   descriptions are drafts. A few headings and form lines live in their components.
-3. Replace the abstract backdrops in `public/assets/` with real photography, and the bulb mark
-   (cropped from the flyer) and wordmark with the original logo files.
+2. Approve the copy at `/admin/content` (built-in defaults are in `src/lib/site-content.ts`): the
+   service and hire descriptions are drafts. A few form lines live in their components.
+3. Replace the abstract backdrops with real photography at `/admin/content`, and the bulb mark
+   (cropped from the flyer) and wordmark in `public/assets/` with the original logo files.
 4. Have the privacy policy and disclaimer written properly.
-5. Set the variables in `.env.example`, especially `LEAD_WEBHOOK_URL`: without it sign-ups and
-   enquiries are only logged.
-6. The flyer pop-up stops by itself at `EVENT.endsAt` (6 PM, 30 December 2026, visitor's clock).
-   After that, remove the event chapters, nav link, hero card copy and Event JSON-LD.
+5. Connect the admin dashboard ([ADMIN.md](ADMIN.md)): until then a production site has nowhere
+   to keep sign-ups and enquiries and will refuse them.
+6. Events, including the flyer pop-up, are managed at `/admin/events` (see [ADMIN.md](ADMIN.md)).
+   Until `supabase/002-events.sql` has been run, the built-in Frontier 1.0 event is shown.
 
 ## Typography
 
@@ -42,8 +42,11 @@ npm run dev
 
 | Path | What it is |
 | --- | --- |
-| `src/app/page.tsx` | Page composition (one component per chapter) |
-| `src/app/api/lead/route.ts` | Lead intake: zod validation, honeypot, optional webhook forward |
+| `src/app/(site)/page.tsx` | Page composition (one component per chapter) |
+| `src/app/api/lead/route.ts` | Lead intake: zod validation, honeypot, saves to Supabase, email alert |
+| `src/app/admin/`, `src/lib/admin/` | Password-protected enquiries dashboard |
+| `src/lib/studio/`, `src/components/studio/` | Bookings, projects, scheduling and finance |
+| `supabase/*.sql` | Tables and row-level security, run in order |
 | `src/lib/motion/engine.ts` | GSAP editorial engine: smooth scroll, scrubbed/mirrored reveals, hero entrance, preloader, wheel/key/touch chapter snapping, deep links |
 | `src/lib/motion/tuning.ts` | Every hand-tuned timing constant |
 | `src/lib/schemas.ts` | zod schemas for all forms and the API payload |

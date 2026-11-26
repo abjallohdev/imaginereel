@@ -1,11 +1,13 @@
 "use client";
 
-import { HIRE, HIRE_TYPE } from "@/lib/content";
+import { HIRE_TYPE } from "@/lib/content";
+import { imageSet, toLines, type SectionValues } from "@/lib/site-content";
 import { requestEnquiryType } from "@/lib/enquiry-intent";
 import { Eyebrow, SectionNumber } from "./parts";
 
 /** Renting the space to other companies and professionals. */
-export function HireSection() {
+export function HireSection({ num, content }: { num: string; content: SectionValues }) {
+  const image = imageSet(content.image);
   return (
     <section className="place section-pad chapter chapter-ink" id="hire">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -13,32 +15,33 @@ export function HireSection() {
         loading="lazy"
         decoding="async"
         className="place-bg"
-        src="/assets/studio.jpg"
-        srcSet="/assets/mobile/studio.jpg 1200w, /assets/studio.jpg 2560w"
+        src={image.src}
+        srcSet={image.srcSet}
+        style={{ objectPosition: `${content.focus} center` }}
         sizes="(max-width:800px) 100vw, 4000px"
-        alt="Warm light across a studio floor"
+        alt={content.alt}
       />
       <div className="place-shade" />
-      <SectionNumber num="06" title="Space hire" />
+      <SectionNumber num={num} title="Space hire" />
       <div className="place-grid">
         <div className="reveal">
-          <Eyebrow>{HIRE.eyebrow}</Eyebrow>
+          {content.eyebrow ? <Eyebrow>{content.eyebrow}</Eyebrow> : null}
           <h2>
-            {HIRE.heading[0]}
+            {content.line1}
             <br />
-            <em>{HIRE.heading[1]}</em>
+            <em>{content.line2}</em>
           </h2>
         </div>
         <div className="place-copy reveal">
-          <p>{HIRE.intro}</p>
+          <p>{content.lede}</p>
           <ul>
-            {HIRE.uses.map((use) => (
+            {toLines(content.uses).map((use) => (
               <li key={use}>{use}</li>
             ))}
           </ul>
           {/* A real anchor, so the motion engine's chapter glide picks it up. */}
           <a className="hire-cta" href="#contact" onClick={() => requestEnquiryType(HIRE_TYPE)}>
-            {HIRE.cta} ↗
+            Enquire about hire ↗
           </a>
         </div>
       </div>

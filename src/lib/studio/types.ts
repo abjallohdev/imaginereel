@@ -1,0 +1,71 @@
+import type { Currency } from "./entities";
+
+export type Room = { id: string; name: string; active: boolean; notes: string | null };
+export type Booking = {
+  id: string;
+  room_id: string;
+  client_name: string;
+  client_phone: string | null;
+  client_email: string | null;
+  purpose: string | null;
+  starts_at: string;
+  ends_at: string;
+  status: "confirmed" | "tentative" | "cancelled";
+  project_id: string | null;
+  notes: string | null;
+};
+export type Project = {
+  id: string;
+  name: string;
+  client_name: string | null;
+  status: "planning" | "active" | "on_hold" | "completed" | "cancelled";
+  start_date: string | null;
+  due_date: string | null;
+  description: string | null;
+};
+export type Deliverable = {
+  id: string;
+  project_id: string;
+  title: string;
+  due_date: string | null;
+  status: "pending" | "in_progress" | "in_review" | "delivered" | "approved";
+  link: string | null;
+  notes: string | null;
+};
+export type Task = {
+  id: string;
+  project_id: string;
+  title: string;
+  assignee: string | null;
+  due_date: string | null;
+  status: "todo" | "doing" | "done";
+};
+export type Crew = { id: string; name: string; job: string | null; phone: string | null; email: string | null; active: boolean };
+export type Equipment = {
+  id: string;
+  name: string;
+  category: string | null;
+  serial: string | null;
+  condition: "available" | "maintenance" | "retired";
+  notes: string | null;
+};
+export type Allocation = {
+  id: string;
+  crew_id: string | null;
+  equipment_id: string | null;
+  project_id: string | null;
+  starts_at: string;
+  ends_at: string;
+  note: string | null;
+};
+export type FinanceEntry = {
+  id: string;
+  kind: "budget" | "agreed" | "income" | "expense";
+  amount: number | string;
+  currency: Currency;
+  entry_date: string;
+  category: string | null;
+  description: string | null;
+  project_id: string | null;
+  booking_id: string | null;
+};

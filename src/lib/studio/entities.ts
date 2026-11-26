@@ -1,0 +1,241 @@
+/**
+ * Every studio record, described once. The same definition drives the form, the validation in
+ * the browser and again on the server, and which role may touch it.
+ */
+import { z } from "zod";
+
+export type Option = { value: string; label: string };
+
+export type Field = {
+  name: string;
+  label: string;
+  type: "text" | "email" | "tel" | "url" | "textarea" | "select" | "date" | "datetime" | "money";
+  required?: boolean;
+  max?: number;
+  /** Fixed choices. Selects without these are filled by the page (rooms, projects …). */
+  options?: Option[];
+  initial?: string;
+  half?: boolean;
+};
+
+type Entity = {
+  label: string;
+  table: string;
+  /** Only admins may create or edit. Staff otherwise can; only admins ever delete these. */
+  adminOnly?: boolean;
+  /** Staff may delete these too (small, easily re-made rows are still admin-only). */
+  fields: Field[];
+};
+
+const choices = (...values: string[]): Option[] =>
+  values.map((value) => ({
+    value,
+    label: value.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()),
+  }));
+
+export const CURRENCIES = ["SLE", "USD"] as const;
+export type Currency = (typeof CURRENCIES)[number];
+
+export const FINANCE_KINDS: Option[] = [
+  { value: "agreed", label: "Agreed fee (what the client will pay)" },
+  { value: "income", label: "Payment received" },
+  { value: "budget", label: "Budget (planned cost)" },
+  { value: "expense", label: "Expense (money spent)" },
+];
+
+const notes: Field = { name: "notes", label: "Notes", type: "textarea", max: 2000 };
+
+export const ENTITIES = {
+  room: {
+    label: "room",
+    table: "rooms",
+    adminOnly: true,
+    fields: [
+      { name: "name", label: "Room name", type: "text", required: true, max: 60 },
+      {
+        name: "active",
+        label: "Can be booked",
+        type: "select",
+        options: [{ value: "true", label: "Yes" }, { value: "false", label: "No" }],
+        initial: "true",
+        required: true,
+      },
+      notes,
+    ],
+  },
+  booking: {
+    label: "booking",
+    table: "bookings",
+    fields: [
+      { name: "room_id", label: "Room", type: "select", required: true },
+      { name: "status", label: "Status", type: "select", options: choices("confirmed", "tentative", "cancelled"), initial: "confirmed", required: true, half: true },
+      { name: "client_name", label: "Rented by", type: "text", required: true, max: 120, half: true },
+      { name: "client_phone", label: "Phone", type: "tel", max: 32, half: true },
+      { name: "client_email", label: "Email", type: "email", max: 200, half: true },
+      { name: "starts_at", label: "From (GMT)", type: "datetime", required: true, half: true },
+      { name: "ends_at", label: "Until (GMT)", type: "datetime", required: true, half: true },
+      { name: "purpose", label: "Purpose", type: "text", max: 120 },
+      { name: "project_id", label: "Project (optional)", type: "select" },
+      notes,
+    ],
+  },
+  project: {
+    label: "project",
+    table: "projects",
+    fields: [
+      { name: "name", label: "Project name", type: "text", required: true, max: 120 },
+      { name: "client_name", label: "Client", type: "text", max: 120, half: true },
+      { name: "status", label: "Status", type: "select", options: choices("planning", "active", "on_hold", "completed", "cancelled"), initial: "planning", required: true, half: true },
+      { name: "start_date", label: "Starts", type: "date", half: true },
+      { name: "due_date", label: "Due", type: "date", half: true },
+      { name: "description", label: "Brief", type: "textarea", max: 2000 },
+    ],
+  },
+  deliverable: {
+    label: "deliverable",
+    table: "deliverables",
+    fields: [
+      { name: "title", label: "Deliverable", type: "text", required: true, max: 120 },
+      { name: "status", label: "Status", type: "select", options: choices("pending", "in_progress", "in_review", "delivered", "approved"), initial: "pending", required: true, half: true },
+      { name: "due_date", label: "Due to client", type: "date", half: true },
+      { name: "link", label: "Link to the files", type: "url", max: 500 },
+      notes,
+    ],
+  },
+  task: {
+    label: "task",
+    table: "tasks",
+    fields: [
+      { name: "title", label: "Task", type: "text", required: true, max: 120 },
+      { name: "status", label: "Status", type: "select", options: choices("todo", "doing", "done"), initial: "todo", required: true, half: true },
+      { name: "due_date", label: "Due", type: "date", half: true },
+      { name: "assignee", label: "Who", type: "text", max: 120 },
+    ],
+  },
+  crew: {
+    label: "crew member",
+    table: "crew",
+    adminOnly: true,
+    fields: [
+      { name: "name", label: "Name", type: "text", required: true, max: 120 },
+      { name: "job", label: "Role", type: "text", max: 80 },
+      { name: "phone", label: "Phone", type: "tel", max: 32, half: true },
+      { name: "email", label: "Email", type: "email", max: 200, half: true },
+      { name: "active", label: "Available to schedule", type: "select", options: [{ value: "true", label: "Yes" }, { value: "false", label: "No" }], initial: "true", required: true },
+    ],
+  },
+  equipment: {
+    label: "equipment",
+    table: "equipment",
+    adminOnly: true,
+    fields: [
+      { name: "name", label: "Item", type: "text", required: true, max: 120 },
+      { name: "category", label: "Category", type: "text", max: 60, half: true },
+      { name: "serial", label: "Serial or tag", type: "text", max: 80, half: true },
+      { name: "condition", label: "Condition", type: "select", options: choices("available", "maintenance", "retired"), initial: "available", required: true },
+      notes,
+    ],
+  },
+  allocation: {
+    label: "assignment",
+    table: "allocations",
+    fields: [
+      { name: "crew_id", label: "Crew member", type: "select" },
+      { name: "equipment_id", label: "Equipment", type: "select" },
+      { name: "starts_at", label: "From (GMT)", type: "datetime", required: true, half: true },
+      { name: "ends_at", label: "Until (GMT)", type: "datetime", required: true, half: true },
+      { name: "project_id", label: "Project (optional)", type: "select" },
+      { name: "note", label: "What for", type: "text", max: 120 },
+    ],
+  },
+  finance: {
+    label: "money entry",
+    table: "finance_entries",
+    adminOnly: true,
+    fields: [
+      { name: "kind", label: "Type", type: "select", options: FINANCE_KINDS, initial: "income", required: true },
+      { name: "amount", label: "Amount", type: "money", required: true, half: true },
+      { name: "currency", label: "Currency", type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })), initial: "SLE", required: true, half: true },
+      { name: "entry_date", label: "Date", type: "date", required: true, half: true },
+      { name: "category", label: "Category", type: "text", max: 60, half: true },
+      { name: "description", label: "Description", type: "text", max: 200 },
+      { name: "project_id", label: "Project (optional)", type: "select" },
+      { name: "booking_id", label: "Booking (optional)", type: "select" },
+    ],
+  },
+} satisfies Record<string, Entity>;
+
+export type EntityName = keyof typeof ENTITIES;
+export const entity = (name: EntityName): Entity => ENTITIES[name];
+
+/** Form values are always strings; "" means "not set". */
+export type Values = Record<string, string>;
+
+const PATTERNS: Partial<Record<Field["type"], [RegExp, string]>> = {
+  date: [/^\d{4}-\d{2}-\d{2}$/, "Pick a date"],
+  datetime: [/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Pick a date and time"],
+  money: [/^\d{1,11}(\.\d{1,2})?$/, "Enter a number such as 1500 or 1500.50"],
+  email: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a valid email"],
+  url: [/^https?:\/\/\S+$/, "Start the link with http:// or https://"],
+  tel: [/^[+\d][\d\s()+-]{5,}$/, "Enter a valid phone number"],
+};
+
+export function schemaFor(name: EntityName) {
+  const shape = Object.fromEntries(
+    entity(name).fields.map((f) => [
+      f.name,
+      z
+        .string()
+        .trim()
+        .max(f.max ?? 500, `Keep this under ${f.max ?? 500} characters`)
+        .superRefine((v, ctx) => {
+          const fail = (message: string) => ctx.addIssue({ code: "custom", message });
+          if (!v) {
+            if (f.required) fail("This is needed");
+            return;
+          }
+          const rule = PATTERNS[f.type];
+          if (rule && !rule[0].test(v)) fail(rule[1]);
+          else if (f.type === "money" && Number(v) <= 0) fail("Must be more than zero");
+          if (f.options && !f.options.some((o) => o.value === v)) fail("Choose from the list");
+          if (f.type === "select" && !f.options && !z.uuid().safeParse(v).success) fail("Choose from the list");
+        }),
+    ]),
+  );
+
+  return z.object(shape).superRefine((v, ctx) => {
+    const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+    if (v.starts_at && v.ends_at && v.ends_at <= v.starts_at) issue("ends_at", "Must be after the start");
+    if (v.start_date && v.due_date && v.due_date < v.start_date) issue("due_date", "Must not be before the start");
+    if (name === "allocation" && Boolean(v.crew_id) === Boolean(v.equipment_id)) {
+      issue("equipment_id", "Choose a crew member or a piece of equipment, not both");
+    }
+  });
+}
+
+/** Form values → database row. Studio times are GMT. */
+export function toRow(name: EntityName, values: Values) {
+  return Object.fromEntries(
+    entity(name).fields.map((f) => {
+      const v = values[f.name] ?? "";
+      if (v === "") return [f.name, null];
+      if (f.type === "datetime") return [f.name, `${v}:00.000Z`];
+      if (f.type === "money") return [f.name, Number(v)];
+      if (f.name === "active") return [f.name, v === "true"];
+      return [f.name, v];
+    }),
+  );
+}
+
+/** Database row (or nothing) → form values. */
+export function toValues(name: EntityName, row: object = {}, preset: Values = {}): Values {
+  const data = row as Record<string, unknown>;
+  return Object.fromEntries(
+    entity(name).fields.map((f) => {
+      const v = data[f.name];
+      if (v === undefined || v === null) return [f.name, preset[f.name] ?? f.initial ?? ""];
+      if (f.type === "datetime") return [f.name, new Date(String(v)).toISOString().slice(0, 16)];
+      return [f.name, String(v)];
+    }),
+  );
+}

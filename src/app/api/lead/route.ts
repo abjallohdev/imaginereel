@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { serviceClient } from "@/lib/admin/supabase";
+import { notifyStudio } from "@/lib/notify";
 import { leadSchema } from "@/lib/schemas";
 
 /**
- * Lead intake. Validates with zod, drops honeypot hits silently, and forwards to
- * LEAD_WEBHOOK_URL (your CRM / Zapier / Property Shell bridge) when configured.
- * Without a webhook it logs server-side so local development still "delivers".
+ * Lead intake. Validates with zod, drops honeypot hits silently, saves to Supabase (and/or
+ * forwards to LEAD_WEBHOOK_URL), then emails the studio after responding.
  */
 export async function POST(request: Request) {
   let json: unknown;
@@ -28,28 +29,52 @@ export async function POST(request: Request) {
 
   const { website: _website, ...payload } = lead;
   void _website;
+
+  const database = serviceClient();
   const webhook = process.env.LEAD_WEBHOOK_URL;
 
-  if (!webhook) {
-    console.info("[lead] (no LEAD_WEBHOOK_URL set — not forwarded)", payload);
+  if (!database && !webhook) {
+    // Never tell a real visitor "received" when there is nowhere to keep it.
+    if (process.env.NODE_ENV === "production") {
+      console.error("[lead] nowhere to deliver: configure Supabase or LEAD_WEBHOOK_URL");
+      return NextResponse.json({ ok: false, error: "Delivery unavailable" }, { status: 503 });
+    }
+    console.info("[lead] (development, nothing configured)", payload);
     return NextResponse.json({ ok: true });
   }
 
-  try {
-    const res = await fetch(webhook, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        ...(process.env.LEAD_WEBHOOK_TOKEN
-          ? { authorization: `Bearer ${process.env.LEAD_WEBHOOK_TOKEN}` }
-          : {}),
-      },
-      body: JSON.stringify({ ...payload, receivedAt: new Date().toISOString() }),
-    });
-    if (!res.ok) throw new Error(`webhook responded ${res.status}`);
-    return NextResponse.json({ ok: true });
-  } catch (err) {
-    console.error("[lead] delivery failed", err);
+  const deliveries: Promise<unknown>[] = [];
+  if (database) {
+    deliveries.push(
+      (async () => {
+        const { error } = await database.from("leads").insert(payload);
+        if (error) throw new Error(`database: ${error.message}`);
+      })(),
+    );
+  }
+  if (webhook) deliveries.push(forward(webhook, payload));
+
+  const results = await Promise.allSettled(deliveries);
+  results.forEach((r) => r.status === "rejected" && console.error("[lead] delivery failed", r.reason));
+  // Kept somewhere is enough: failing the visitor then would only invite a duplicate.
+  if (results.every((r) => r.status === "rejected")) {
     return NextResponse.json({ ok: false, error: "Delivery failed" }, { status: 502 });
   }
+
+  after(() => notifyStudio(payload).catch((err) => console.error("[lead] email alert failed", err)));
+  return NextResponse.json({ ok: true });
+}
+
+async function forward(webhook: string, payload: object) {
+  const res = await fetch(webhook, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(process.env.LEAD_WEBHOOK_TOKEN
+        ? { authorization: `Bearer ${process.env.LEAD_WEBHOOK_TOKEN}` }
+        : {}),
+    },
+    body: JSON.stringify({ ...payload, receivedAt: new Date().toISOString() }),
+  });
+  if (!res.ok) throw new Error(`webhook responded ${res.status}`);
 }

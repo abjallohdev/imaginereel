@@ -1,0 +1,219 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ExternalLink, Pencil, Plus } from "lucide-react";
+import { z } from "zod";
+import { PageHeader } from "@/components/admin/page-header";
+import { Empty, Tag, words } from "@/components/studio/bits";
+import { RecordDialog } from "@/components/studio/record-dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { requireMember } from "@/lib/admin/auth";
+import { readAll } from "@/lib/studio/data";
+import { dayMonth, isoDay, span } from "@/lib/studio/dates";
+import { CURRENCIES } from "@/lib/studio/entities";
+import { money, totals } from "@/lib/studio/money";
+import type { Allocation, Booking, Crew, Deliverable, Equipment, FinanceEntry, Project, Room, Task } from "@/lib/studio/types";
+
+type Params = Promise<{ id: string }>;
+
+async function Detail({ params }: { params: Params }) {
+  const { supabase, role } = await requireMember();
+  const isAdmin = role === "admin";
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
+
+  const { data } = await supabase.from("projects").select("*").eq("id", id).maybeSingle();
+  if (!data) notFound();
+  const project = data as Project;
+  const mine = <T,>(table: string, order: string) => readAll<T>(supabase, table, order, (q) => q.eq("project_id", id));
+
+  const [deliverables, tasks, bookings, allocations, rooms, crew, kit, finance] = await Promise.all([
+    mine<Deliverable>("deliverables", "due_date"),
+    mine<Task>("tasks", "created_at"),
+    mine<Booking>("bookings", "starts_at"),
+    mine<Allocation>("allocations", "starts_at"),
+    readAll<Room>(supabase, "rooms", "name"),
+    readAll<Crew>(supabase, "crew", "name"),
+    readAll<Equipment>(supabase, "equipment", "name"),
+    // Staff are never sent money, and the database would refuse them anyway.
+    isAdmin ? mine<FinanceEntry>("finance_entries", "entry_date") : { rows: [] as FinanceEntry[], failed: false },
+  ]);
+
+  const today = isoDay(new Date());
+  const parent = { project_id: id };
+  const names = new Map<string, string>([...crew.rows, ...kit.rows, ...rooms.rows].map((r) => [r.id, r.name]));
+  const money_ = CURRENCIES.map((currency) => ({ currency, entries: finance.rows.filter((e) => e.currency === currency) })).filter((c) => c.entries.length);
+
+  return (
+    <>
+      <PageHeader
+        crumbs={[{ label: "Projects", href: "/admin/projects" }, { label: project.name }]}
+        title={project.name}
+        description={[
+          project.client_name,
+          words(project.status),
+          project.due_date ? `Due ${dayMonth(project.due_date)}` : null,
+        ].filter(Boolean).join(" · ")}
+        actions={
+          <RecordDialog name="project" record={project} canDelete={isAdmin} trigger={<Button variant="outline" />}>
+            <Pencil />
+            Edit project
+          </RecordDialog>
+        }
+      />
+      <div className="grid items-start gap-4 p-4 md:p-6 lg:grid-cols-2">
+        {project.description ? (
+          <Card className="lg:col-span-2">
+            <CardContent className="whitespace-pre-wrap">{project.description}</CardContent>
+          </Card>
+        ) : null}
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Client deliverables</CardTitle>
+            <CardDescription>What the client receives, and when</CardDescription>
+            <CardAction>
+              <RecordDialog name="deliverable" parent={parent} trigger={<Button size="sm" variant="outline" />}>
+                <Plus />
+                Add
+              </RecordDialog>
+            </CardAction>
+          </CardHeader>
+          <CardContent className="divide-y">
+            {deliverables.rows.length === 0 ? <Empty>Nothing listed yet.</Empty> : deliverables.rows.map((d) => {
+              const late = d.due_date && d.due_date < today && d.status !== "delivered" && d.status !== "approved";
+              return (
+                <div key={d.id} className="flex flex-wrap items-center gap-2 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium break-words">{d.title}</p>
+                    <p className={`text-xs ${late ? "text-destructive" : "text-muted-foreground"}`}>
+                      {d.due_date ? `${late ? "Overdue: " : "Due "}${dayMonth(d.due_date)}` : "No due date"}
+                    </p>
+                  </div>
+                  {d.link ? (
+                    <a href={d.link} target="_blank" rel="noopener noreferrer" aria-label={`Open files for ${d.title}`} className="text-muted-foreground hover:text-foreground">
+                      <ExternalLink className="size-4" />
+                    </a>
+                  ) : null}
+                  <Tag value={d.status} />
+                  <RecordDialog name="deliverable" record={d} canDelete={isAdmin} trigger={<Button size="icon-sm" variant="ghost" aria-label={`Edit ${d.title}`} />}>
+                    <Pencil />
+                  </RecordDialog>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Tasks</CardTitle>
+            <CardDescription>
+              {tasks.rows.filter((t) => t.status === "done").length} of {tasks.rows.length} done
+            </CardDescription>
+            <CardAction>
+              <RecordDialog name="task" parent={parent} trigger={<Button size="sm" variant="outline" />}>
+                <Plus />
+                Add
+              </RecordDialog>
+            </CardAction>
+          </CardHeader>
+          <CardContent className="divide-y">
+            {tasks.rows.length === 0 ? <Empty>No tasks yet.</Empty> : tasks.rows.map((t) => (
+              <div key={t.id} className="flex flex-wrap items-center gap-2 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className={`font-medium break-words ${t.status === "done" ? "text-muted-foreground line-through" : ""}`}>{t.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {[t.assignee, t.due_date ? `Due ${dayMonth(t.due_date)}` : null].filter(Boolean).join(" · ")}
+                  </p>
+                </div>
+                <Tag value={t.status} />
+                <RecordDialog name="task" record={t} canDelete={isAdmin} trigger={<Button size="icon-sm" variant="ghost" aria-label={`Edit ${t.title}`} />}>
+                  <Pencil />
+                </RecordDialog>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Schedule</CardTitle>
+            <CardDescription>Rooms, crew and equipment booked to this project</CardDescription>
+          </CardHeader>
+          <CardContent className="divide-y">
+            {bookings.rows.length + allocations.rows.length === 0 ? (
+              <Empty>Pick this project when you book a room or assign crew and kit.</Empty>
+            ) : [
+              ...bookings.rows.filter((b) => b.status !== "cancelled").map((b) => ({ id: b.id, who: names.get(b.room_id), what: "Room", starts: b.starts_at, ends: b.ends_at })),
+              ...allocations.rows.map((a) => ({ id: a.id, who: names.get((a.crew_id ?? a.equipment_id)!), what: a.crew_id ? "Crew" : "Equipment", starts: a.starts_at, ends: a.ends_at })),
+            ].sort((a, b) => a.starts.localeCompare(b.starts)).map((item) => (
+              <div key={item.id} className="py-3">
+                <p className="font-medium">{item.who}</p>
+                <p className="text-xs text-muted-foreground">
+                  {item.what} · {dayMonth(item.starts)} · {span(item.starts, item.ends)}
+                </p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        {isAdmin ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Budget and money</CardTitle>
+              <CardDescription>Only admins see this</CardDescription>
+              <CardAction>
+                <RecordDialog
+                  name="finance"
+                  preset={{ project_id: id, kind: "budget", entry_date: today }}
+                  options={{ project_id: [{ value: id, label: project.name }], booking_id: bookings.rows.map((b) => ({ value: b.id, label: `${b.client_name}, ${b.starts_at.slice(0, 10)}` })) }}
+                  trigger={<Button size="sm" variant="outline" />}
+                >
+                  <Plus />
+                  Add
+                </RecordDialog>
+              </CardAction>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              {money_.length === 0 ? <Empty>No budget or payments yet.</Empty> : money_.map(({ currency, entries }) => {
+                const t = totals(entries);
+                const used = t.budget ? Math.round((t.spent / t.budget) * 100) : null;
+                return (
+                  <div key={currency} className="grid gap-2 rounded-lg border p-3">
+                    <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                      {([["Budget", t.budget], ["Spent", t.spent], ["Agreed fee", t.agreed], ["Received", t.received], ["Outstanding", t.outstanding], ["Net", t.net]] as const).map(([label, value]) => (
+                        <div key={label}>
+                          <dt className="text-xs text-muted-foreground">{label}</dt>
+                          <dd className={`font-medium tabular-nums ${value < 0 ? "text-destructive" : ""}`}>{money(value, currency)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    {used !== null ? (
+                      <div className="grid gap-1">
+                        <span className="h-2 overflow-hidden rounded-full bg-muted">
+                          <span className={`block h-full rounded-full ${used > 100 ? "bg-destructive" : "bg-(--gold)"}`} style={{ width: `${Math.min(used, 100)}%` }} />
+                        </span>
+                        <p className={`text-xs ${used > 100 ? "text-destructive" : "text-muted-foreground"}`}>{used}% of budget spent</p>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+              <a href="/admin/finance" className="text-sm font-medium underline underline-offset-4">All entries in Finance</a>
+            </CardContent>
+          </Card>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+export default function ProjectPage({ params }: { params: Params }) {
+  return (
+    <Suspense fallback={<Skeleton className="m-6 h-96" />}>
+      <Detail params={params} />
+    </Suspense>
+  );
+}

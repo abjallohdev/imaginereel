@@ -94,3 +94,11 @@ body {
     margin-bottom: 8px;
   }
 }
+
+/* The headline is edited in the dashboard: keep any of it clear of the sign-up card. */
+@media (min-width: 801px) {
+  .hero-copy h1 {
+    max-width: 45vw;
+    overflow-wrap: break-word;
+  }
+}

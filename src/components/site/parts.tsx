@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { imageSet } from "@/lib/site-content";
 
 /** "01 / The proposition" as the chapter plate: serif numeral over the caps title, both masked. */
 export function SectionNumber({ num, title }: { num: string; title: string }) {
@@ -15,8 +16,7 @@ export function SectionNumber({ num, title }: { num: string; title: string }) {
 }
 
 type PicProps = {
-  /** Path under /assets, e.g. "film.jpg" */
-  file: string;
+  src: string;
   alt: string;
   mobilePos?: string;
   className?: string;
@@ -28,7 +28,7 @@ type PicProps = {
  * CSS (object-fit, --mob-pos) keeps working. A plain <img> is deliberate: the layout CSS
  * targets `.chapter > img` and mobile crops are served as separate art-directed files.
  */
-export function Pic({ file, alt, mobilePos, className, eager }: PicProps) {
+export function Pic({ src, alt, mobilePos, className, eager }: PicProps) {
   const style = mobilePos ? ({ "--mob-pos": mobilePos } as CSSProperties) : undefined;
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -36,8 +36,8 @@ export function Pic({ file, alt, mobilePos, className, eager }: PicProps) {
       loading={eager ? "eager" : "lazy"}
       decoding="async"
       className={className}
-      src={`/assets/${file}`}
-      srcSet={`/assets/mobile/${file} 1200w, /assets/${file} 2560w`}
+      src={src}
+      srcSet={imageSet(src).srcSet}
       sizes="(max-width:800px) 100vw, 4000px"
       style={style}
       alt={alt}
