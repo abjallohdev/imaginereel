@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { columnsFor, DataTable } from "@/components/data-table/data-table";
 import { Tag } from "@/components/studio/bits";
+import { stageLabel } from "@/lib/studio/pipeline";
 
 export type ProjectListRow = {
   id: string;
   name: string;
+  reference: string;
   client: string;
   status: string;
   /** Position in the pipeline. */
@@ -23,7 +25,9 @@ export type ProjectListRow = {
 const column = columnsFor<ProjectListRow>();
 
 const columns = column.columns([
-  column.accessor("name", {
+  // The reference is part of the value, so searching for it finds the project.
+  column.accessor((p) => `${p.name} ${p.reference}`, {
+    id: "name",
     header: "Project",
     sortFn: "alphanumeric",
     cell: ({ row: { original: p } }) => (
@@ -31,7 +35,7 @@ const columns = column.columns([
         <Link href={`/admin/projects/${p.id}`} className="block max-w-52 truncate font-medium after:absolute after:inset-0">
           {p.name}
         </Link>
-        <span className="block text-xs text-muted-foreground">{p.client}</span>
+        <span className="block text-xs text-muted-foreground">{[p.reference, p.client].filter(Boolean).join(" · ")}</span>
       </>
     ),
   }),
@@ -78,7 +82,7 @@ const columns = column.columns([
     header: "Stage",
     sortFn: "basic",
     meta: { className: "text-right" },
-    cell: (c) => <Tag value={c.row.original.status} />,
+    cell: (c) => <Tag value={c.row.original.status} label={stageLabel(c.row.original.status)} />,
   }),
 ]);
 

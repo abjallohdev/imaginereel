@@ -10,6 +10,8 @@ const TONE: Record<string, string> = {
   lead: "bg-muted text-foreground",
   quote: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300",
   booked: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-300",
+  preproduction: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-300",
+  review: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300",
   production: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-300",
   post: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-300",
   paid: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-300",
@@ -37,10 +39,11 @@ const TONE: Record<string, string> = {
 
 export const words = (value: string) => value.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
-export function Tag({ value }: { value: string }) {
+/** `value` picks the colour; `label` replaces the words when the stored value isn’t the name. */
+export function Tag({ value, label }: { value: string; label?: string }) {
   return (
     <Badge variant="secondary" className={TONE[value] ?? "bg-muted text-muted-foreground"}>
-      {words(value)}
+      {label ?? words(value)}
     </Badge>
   );
 }

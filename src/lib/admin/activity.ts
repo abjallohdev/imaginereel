@@ -1,4 +1,5 @@
 /** Turns raw log rows into sentences. */
+import { stageLabel } from "@/lib/studio/pipeline";
 
 export const AREAS = [
   { value: "", label: "Everything" },
@@ -38,6 +39,8 @@ const NOUNS: Record<string, string> = {
   billing_settings: "settings",
   leads: "enquiry",
   portfolio_items: "portfolio piece",
+  project_members: "team member",
+  project_files: "project file",
   site_content: "page content",
   allocations: "assignment",
   crew: "crew member",
@@ -64,11 +67,17 @@ const show = (value: unknown) => {
   return text.length > 40 ? `${text.slice(0, 40)}…` : text.replace(/_/g, " ");
 };
 
-/** "stage: lead → quote · phone changed" */
+const stage = (value: unknown) => (typeof value === "string" ? stageLabel(value) : show(value));
+
+/** "stage: Enquiry → Quotation · phone changed" */
 export function detail(changes: Record<string, unknown>) {
   return Object.entries(changes ?? {})
     .map(([field, value]) =>
-      Array.isArray(value) ? `${words(field)}: ${show(value[0])} → ${show(value[1])}` : `${words(field)} changed`,
+      Array.isArray(value)
+        ? field === "stage"
+          ? `stage: ${stage(value[0])} → ${stage(value[1])}`
+          : `${words(field)}: ${show(value[0])} → ${show(value[1])}`
+        : `${words(field)} changed`,
     )
     .join(" · ");
 }

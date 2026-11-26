@@ -190,10 +190,10 @@ async function Today() {
             {todo.map((t) => (
               <Row
                 key={t.id}
-                href={`/admin/projects/${t.project_id}`}
+                href={`/admin/projects/${t.project_id}?tab=workflow`}
                 title={t.title}
                 late={t.due_date! < today}
-                detail={[`${dueLabel(t.due_date!)} ${dayName(t.due_date!)}`, t.assignee, names.get(t.project_id)].filter(Boolean).join(" · ")}
+                detail={[`${dueLabel(t.due_date!)} ${dayName(t.due_date!)}`, t.crew_id ? names.get(t.crew_id) : t.assignee, names.get(t.project_id)].filter(Boolean).join(" · ")}
                 aside={<Tag value={t.status} />}
               />
             ))}

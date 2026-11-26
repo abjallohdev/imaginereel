@@ -11,6 +11,7 @@ import {
   ImageIcon,
   Images,
   Inbox,
+  ListChecks,
   MessageSquareQuote,
   LayoutDashboard,
   Sun,
@@ -35,6 +36,7 @@ export const NAV: NavGroup[] = [
     label: "Work",
     items: [
       { label: "Projects", href: "/admin/projects", icon: Clapperboard },
+      { label: "Tasks", href: "/admin/tasks", icon: ListChecks },
       { label: "Clients", href: "/admin/clients", icon: Building2 },
       { label: "Contracts & releases", href: "/admin/legal", icon: FileSignature },
       { label: "Portfolio", href: "/admin/portfolio", icon: Images },

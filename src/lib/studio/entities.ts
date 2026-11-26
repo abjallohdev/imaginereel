@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { AGREEMENT_STATUSES, AGREEMENT_TYPES } from "./legal";
-import { SERVICES, SOURCES, STAGES } from "./pipeline";
+import { SERVICES, SOURCES, STAGES, WORK_STAGES } from "./pipeline";
 
 export type Option = { value: string; label: string };
 
@@ -59,6 +59,14 @@ export const PRICING_MODELS: Option[] = [
   { value: "package", label: "Package" },
 ];
 export const PORTFOLIO_STATUSES: Option[] = choices("draft", "in_review", "published");
+
+const stageChoice: Field = {
+  name: "stage",
+  label: "Stage",
+  type: "select",
+  options: [{ value: "", label: "Any time" }, ...WORK_STAGES],
+  half: true,
+};
 
 const notes: Field = { name: "notes", label: "Notes", type: "textarea", max: 2000 };
 
@@ -185,7 +193,9 @@ export const ENTITIES = {
       { name: "on_hold", label: "On hold", type: "select", options: [{ value: "false", label: "No" }, { value: "true", label: "Yes" }], initial: "false", required: true, half: true },
       { name: "start_date", label: "Starts", type: "date", half: true },
       { name: "due_date", label: "Due", type: "date", half: true },
+      { name: "manager_id", label: "Project manager", type: "select" },
       { name: "description", label: "Brief", type: "textarea", max: 2000 },
+      { name: "objectives", label: "Objectives", type: "textarea", max: 2000 },
     ],
   },
   deliverable: {
@@ -206,7 +216,27 @@ export const ENTITIES = {
       { name: "title", label: "Task", type: "text", required: true, max: 120 },
       { name: "status", label: "Status", type: "select", options: choices("todo", "doing", "done"), initial: "todo", required: true, half: true },
       { name: "due_date", label: "Due", type: "date", half: true },
-      { name: "assignee", label: "Who", type: "text", max: 120 },
+      stageChoice,
+      { name: "crew_id", label: "Owner", type: "select", half: true },
+      { name: "assignee", label: "Or someone not on the crew list", type: "text", max: 120, half: true },
+    ],
+  },
+  member: {
+    label: "team member",
+    table: "project_members",
+    membersMayDelete: true,
+    fields: [
+      { name: "crew_id", label: "Crew member", type: "select", required: true },
+      { name: "role", label: "Role on this project", type: "text", max: 80 },
+    ],
+  },
+  projectlink: {
+    label: "link",
+    table: "project_files",
+    fields: [
+      { name: "title", label: "What it is", type: "text", required: true, max: 160 },
+      { name: "link", label: "Link", type: "url", required: true, max: 500 },
+      stageChoice,
     ],
   },
   crew: {

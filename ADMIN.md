@@ -228,6 +228,25 @@ Cover pictures are stored in a public bucket: anyone who has a picture's long, r
 open it, even before the piece is published, and removing a piece does not delete its picture. Upload
 only finished, shareable images; delete files in Supabase, Storage, `portfolio-media`.
 
+## Production workflow
+
+Run all of `supabase/010-production.sql` once, after 009. **Do this before using the updated
+dashboard:** saving a project or task needs it.
+
+- **Stages:** Enquiry, Quotation, Approved, Pre-production, Production, Post-production, Client
+  review, Delivered, Paid (and Lost). Move a project on from its page or by dragging on the board.
+- **Reference:** every project gets one (`IR-2026-001`), numbered per year and never changed.
+- **Overview tab:** brief, objectives, project manager, team and their roles, client deliverables.
+- **Workflow tab:** tasks and files by stage. A task has an owner (from the crew list, or a typed
+  name), a due date and a status.
+- **Files tab:** PDFs and photos up to 4 MB, stored privately, or a link for anything larger (video,
+  project files, documents). All staff can see them, so keep contracts under Paperwork. Staff can
+  remove only what they added. Deleting a whole project leaves its stored files behind in Supabase,
+  Storage, `project-files`.
+- **Tasks** (Work menu): open, mine, overdue and done, across all projects. "Mine" matches the email
+  on a crew record with the email you sign in with.
+- The agreed fee stays under the Money tab, which only admins see.
+
 ## Good to know
 
 - A free Supabase project pauses after a period of inactivity. While paused, sign-ups fail and

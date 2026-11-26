@@ -30,7 +30,11 @@ function explain(code: string | undefined, name: EntityName, message?: string) {
       : "That person or item is already assigned for some of that time.";
   }
   if (code === "23503") return "Other records still depend on this. Remove or move them first.";
-  if (code === "23505") return "That name is already used.";
+  if (code === "23505") return name === "member" ? "That person is already on the team." : "That name is already used.";
+  // A column or stage the database doesn't know yet.
+  if ((code === "PGRST204" || code === "23514") && (name === "project" || name === "task")) {
+    return "Run supabase/010-production.sql in the Supabase SQL editor first.";
+  }
   return "Couldn’t save. Please try again.";
 }
 
@@ -50,7 +54,7 @@ export async function saveRecord(
     return { error: "Please check the highlighted fields." };
   }
   const row: Record<string, unknown> = toRow(name, parsed.data as Values);
-  if (name === "task" || name === "deliverable") {
+  if (name === "task" || name === "deliverable" || name === "member" || name === "projectlink") {
     if (!id) {
       if (!z.uuid().safeParse(parent?.project_id).success) return { error: "No project given." };
       row.project_id = parent!.project_id;
@@ -82,6 +86,7 @@ export async function moveProject(id: string, stage: Stage): Promise<Result> {
   const { supabase } = await requireMember();
   if (!z.uuid().safeParse(id).success || !isStage(stage)) return { error: "Invalid input." };
   const { data, error } = await supabase.from("projects").update({ stage }).eq("id", id).select("id");
+  if (error?.code === "23514") return { error: "Run supabase/010-production.sql in the Supabase SQL editor first." };
   if (error || !data?.length) return { error: "Couldn’t move it." };
   revalidatePath("/admin", "layout");
   return {};

@@ -36,6 +36,22 @@ export type Project = {
   start_date: string | null;
   due_date: string | null;
   description: string | null;
+  /** Added by 010-production.sql. */
+  reference?: string | null;
+  objectives?: string | null;
+  manager_id?: string | null;
+};
+export type ProjectMember = { id: string; project_id: string; crew_id: string; role: string | null };
+export type ProjectFile = {
+  id: string;
+  created_at: string;
+  project_id: string;
+  stage: string | null;
+  title: string;
+  link: string | null;
+  file_path: string | null;
+  file_name: string | null;
+  uploaded_by: string | null;
 };
 export type Deliverable = {
   id: string;
@@ -53,6 +69,8 @@ export type Task = {
   assignee: string | null;
   due_date: string | null;
   status: "todo" | "doing" | "done";
+  stage?: string | null;
+  crew_id?: string | null;
 };
 export type Crew = { id: string; name: string; job: string | null; phone: string | null; email: string | null; active: boolean };
 export type Equipment = {

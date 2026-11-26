@@ -19,6 +19,7 @@ export type BoardCard = {
   id: string;
   name: string;
   client: string;
+  reference: string | null;
   stage: Stage;
   onHold: boolean;
   due: string | null;
@@ -116,7 +117,9 @@ export function Board({ cards }: { cards: BoardCard[] }) {
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
-                  {card.client ? <p className="truncate text-xs text-muted-foreground">{card.client}</p> : null}
+                  {card.client || card.reference ? (
+                    <p className="truncate text-xs text-muted-foreground">{[card.reference, card.client].filter(Boolean).join(" · ")}</p>
+                  ) : null}
                   <p className="flex flex-wrap items-center gap-2 text-xs">
                     {card.due ? <span className={card.late ? "text-destructive" : "text-muted-foreground"}>Due {card.due}</span> : null}
                     {card.onHold ? <Badge variant="secondary">On hold</Badge> : null}
