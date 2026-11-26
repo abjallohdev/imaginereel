@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { requireAdmin } from "@/lib/admin/auth";
 import { toCsv } from "@/lib/admin/csv";
-import { leadQuery, parseFilters, type Lead } from "@/lib/admin/leads";
+import { leadQuery, parseFilters, parseSort, type Lead } from "@/lib/admin/leads";
 
 const CHUNK = 1000;
 
@@ -9,11 +9,13 @@ const CHUNK = 1000;
 export async function GET(request: NextRequest) {
   const search = request.nextUrl.searchParams;
   const { supabase } = await requireAdmin();
-  const filters = parseFilters(Object.fromEntries(search));
+  const params = Object.fromEntries(search);
+  const filters = parseFilters(params);
+  const sort = parseSort(params);
 
   const leads: Lead[] = [];
   for (let from = 0; ; from += CHUNK) {
-    const { data, error } = await leadQuery(supabase, filters).range(from, from + CHUNK - 1);
+    const { data, error } = await leadQuery(supabase, filters, sort).range(from, from + CHUNK - 1);
     if (error) return new Response("Export failed", { status: 502 });
     leads.push(...(data as Lead[]));
     if (data.length < CHUNK) break;

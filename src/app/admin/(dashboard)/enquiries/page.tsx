@@ -1,30 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronLeft, ChevronRight, Download, Inbox } from "lucide-react";
+import { Download } from "lucide-react";
 import { Filters } from "@/components/admin/filters";
-import { Initials, StatusBadge } from "@/components/admin/lead-bits";
+import { EnquiriesTable } from "@/components/admin/tables/enquiries-table";
 import { PageHeader } from "@/components/admin/page-header";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { requireAdmin } from "@/lib/admin/auth";
-import {
-  formatWhen,
-  INTENT_LABELS,
-  leadQuery,
-  parseFilters,
-  STATUSES,
-  type Lead,
-} from "@/lib/admin/leads";
+import { INTENT_LABELS, leadQuery, parseFilters, parseSort, STATUSES, type Lead } from "@/lib/admin/leads";
 
 const PAGE_SIZE = 25;
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -33,11 +18,16 @@ async function Enquiries({ searchParams }: { searchParams: Search }) {
   const { supabase } = await requireAdmin();
   const params = await searchParams;
   const filters = parseFilters(params);
+  const sort = parseSort(params);
   const page = Math.max(1, Number.parseInt(String(params.page ?? "1"), 10) || 1);
 
-  const list = await leadQuery(supabase, filters).range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  const list = await leadQuery(supabase, filters, sort).range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
   const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v));
+  if (params.sort) {
+    query.set("sort", sort.id);
+    query.set("dir", sort.desc ? "desc" : "asc");
+  }
   const hrefWith = (changes: Record<string, string>) => {
     const next = new URLSearchParams(query);
     Object.entries(changes).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
@@ -81,89 +71,17 @@ async function Enquiries({ searchParams }: { searchParams: Search }) {
               ))}
             </nav>
             <div className="flex w-full">
-              <Filters key={query.toString()} q={filters.q} intent={filters.intent} status={filters.status} />
+              <Filters key={query.toString()} q={filters.q} intent={filters.intent} status={filters.status} sort={params.sort ? sort : null} />
             </div>
           </CardHeader>
 
           <CardContent>
             {list.error ? (
               <p className="text-destructive">Couldn’t load enquiries. Check the database setup in ADMIN.md.</p>
-            ) : leads.length === 0 ? (
-              <div className="grid justify-items-center gap-2 py-14 text-muted-foreground">
-                <Inbox className="size-8" />
-                <p>No enquiries match.</p>
-              </div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead className="hidden sm:table-cell">Type</TableHead>
-                    <TableHead className="hidden lg:table-cell">Phone</TableHead>
-                    <TableHead className="hidden md:table-cell">Received (GMT)</TableHead>
-                    <TableHead className="text-right">Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {leads.map((l) => (
-                    <TableRow key={l.id} className="relative">
-                      <TableCell>
-                        <span className="flex items-center gap-3">
-                          <Initials name={l.name} className="hidden sm:flex" />
-                          <span className="min-w-0">
-                            {/* The ::after stretches the link over the whole row. */}
-                            <Link
-                              href={`/admin/enquiries/${l.id}`}
-                              className="block max-w-44 truncate font-medium after:absolute after:inset-0 sm:max-w-64"
-                            >
-                              {l.name}
-                            </Link>
-                            <span className="block max-w-40 truncate text-xs text-muted-foreground sm:max-w-64">
-                              {l.email || l.phone}
-                            </span>
-                            <span className="block text-xs text-muted-foreground sm:hidden">
-                              {INTENT_LABELS[l.intent]}
-                            </span>
-                          </span>
-                        </span>
-                      </TableCell>
-                      <TableCell className="hidden sm:table-cell">
-                        {INTENT_LABELS[l.intent]}
-                        {l.enquiry ? <span className="block text-xs text-muted-foreground">{l.enquiry}</span> : null}
-                      </TableCell>
-                      <TableCell className="hidden lg:table-cell">{l.phone || "—"}</TableCell>
-                      <TableCell className="hidden md:table-cell">{formatWhen(l.created_at)}</TableCell>
-                      <TableCell className="text-right">
-                        <StatusBadge status={l.status} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <EnquiriesTable rows={leads} server={{ path: "/admin/enquiries", query: query.toString(), page, pages, sort }} />
             )}
           </CardContent>
-
-          {pages > 1 ? (
-            <CardFooter className="justify-between">
-              <span className="text-sm text-muted-foreground">
-                Page {page} of {pages}
-              </span>
-              <span className="flex gap-2">
-                {page > 1 ? (
-                  <Link href={hrefWith({ page: String(page - 1) })} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                    <ChevronLeft />
-                    Newer
-                  </Link>
-                ) : null}
-                {page < pages ? (
-                  <Link href={hrefWith({ page: String(page + 1) })} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                    Older
-                    <ChevronRight />
-                  </Link>
-                ) : null}
-              </span>
-            </CardFooter>
-          ) : null}
         </Card>
       </div>
     </>

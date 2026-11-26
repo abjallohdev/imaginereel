@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { CalendarPlus, CalendarDays } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
+import { EventsTable } from "@/components/admin/tables/events-table";
 import { PageHeader } from "@/components/admin/page-header";
-import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireAdmin } from "@/lib/admin/auth";
 import { eventTitle, fromRow, longDate, popupEndsAt, type EventRow, type SiteEvent } from "@/lib/events";
 
@@ -26,13 +25,6 @@ function states(events: SiteEvent[]) {
     };
   });
 }
-
-const STYLE: Record<string, string> = {
-  "On the website": "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-300",
-  Queued: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-300",
-  Draft: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300",
-  Ended: "bg-muted text-muted-foreground",
-};
 
 async function Events() {
   const { supabase } = await requireAdmin();
@@ -62,41 +54,18 @@ async function Events() {
                 The events table isn’t set up yet. Run <code>supabase/002-events.sql</code> in the Supabase SQL
                 editor, then reload. Until then the website shows the built-in event.
               </p>
-            ) : rows.length === 0 ? (
-              <div className="grid justify-items-center gap-2 py-14 text-muted-foreground">
-                <CalendarDays className="size-8" />
-                <p>No events yet. The website shows no event section.</p>
-              </div>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Event</TableHead>
-                    <TableHead className="hidden md:table-cell">Venue</TableHead>
-                    <TableHead className="hidden lg:table-cell">Pop-up</TableHead>
-                    <TableHead className="text-right">Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map(({ event, state, popup }) => (
-                    <TableRow key={event.id} className="relative">
-                      <TableCell>
-                        <Link href={`/admin/events/${event.id}`} className="block font-medium after:absolute after:inset-0">
-                          {eventTitle(event)}
-                        </Link>
-                        <span className="block text-xs text-muted-foreground">{longDate(event.startsAt)}</span>
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell">{event.venue}</TableCell>
-                      <TableCell className="hidden lg:table-cell">{popup ? "Showing" : "Off"}</TableCell>
-                      <TableCell className="text-right">
-                        <Badge variant="secondary" className={STYLE[state]}>
-                          {state}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <EventsTable
+                rows={rows.map(({ event, state, popup }) => ({
+                  id: event.id,
+                  title: eventTitle(event),
+                  startsAt: event.startsAt,
+                  date: longDate(event.startsAt),
+                  venue: event.venue,
+                  popup: popup ? "Showing" : "Off",
+                  state,
+                }))}
+              />
             )}
           </CardContent>
         </Card>

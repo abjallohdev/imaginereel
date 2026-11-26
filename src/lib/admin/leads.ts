@@ -30,6 +30,15 @@ export type Lead = {
 
 export type Filters = { q: string; status: Status | ""; intent: Intent | "" };
 
+export const SORTABLE = ["created_at", "name", "intent", "status"] as const;
+export type Sort = { id: (typeof SORTABLE)[number]; desc: boolean };
+
+/** Only listed columns can be sorted by, whatever the address says. */
+export function parseSort(params: Record<string, string | string[] | undefined>): Sort {
+  const id = SORTABLE.find((c) => c === params.sort) ?? "created_at";
+  return { id, desc: params.dir ? params.dir === "desc" : id === "created_at" };
+}
+
 export function parseFilters(params: Record<string, string | string[] | undefined>): Filters {
   const one = (key: string) => {
     const v = params[key];
@@ -45,11 +54,17 @@ export function parseFilters(params: Record<string, string | string[] | undefine
   };
 }
 
-export function leadQuery(supabase: SupabaseClient, { q, status, intent }: Filters) {
+export function leadQuery(
+  supabase: SupabaseClient,
+  { q, status, intent }: Filters,
+  sort: Sort = { id: "created_at", desc: true },
+) {
   let query = supabase
     .from("leads")
     .select("*", { count: "exact" })
-    .order("created_at", { ascending: false });
+    .order(sort.id, { ascending: !sort.desc })
+    // A tie-breaker, so a row can't appear on two pages.
+    .order("id");
   if (status) query = query.eq("status", status);
   if (intent) query = query.eq("intent", intent);
   if (q) query = query.or(`name.ilike.*${q}*,email.ilike.*${q}*,phone.ilike.*${q}*`);

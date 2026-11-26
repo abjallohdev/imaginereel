@@ -1,22 +1,20 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Download, Pencil, Plus } from "lucide-react";
+import { Download, Plus } from "lucide-react";
+import { EntriesTable, PerformanceTable } from "@/components/admin/tables/finance-tables";
 import { PageHeader } from "@/components/admin/page-header";
 import { Empty, SetupNotice } from "@/components/studio/bits";
 import { RecordDialog } from "@/components/studio/record-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireAdmin } from "@/lib/admin/auth";
 import { readAll } from "@/lib/studio/data";
-import { dayMonth, isoDay } from "@/lib/studio/dates";
-import { CURRENCIES, FINANCE_KINDS } from "@/lib/studio/entities";
+import { isoDay } from "@/lib/studio/dates";
+import { CURRENCIES } from "@/lib/studio/entities";
 import { byMonth, money, totals } from "@/lib/studio/money";
 import type { Booking, FinanceEntry, Project } from "@/lib/studio/types";
 
-const SHOWN = 100;
-const KIND = { agreed: "Agreed fee", income: "Received", budget: "Budget", expense: "Expense" } as const;
 const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 type Search = Promise<{ year?: string }>;
 
@@ -40,7 +38,13 @@ async function Finance({ searchParams }: { searchParams: Search }) {
     booking_id: [...bookings.rows].reverse().map((b) => ({ value: b.id, label: `${b.client_name}, ${b.starts_at.slice(0, 10)}` })),
   };
   const used = CURRENCIES.filter((c) => finance.rows.some((e) => e.currency === c));
-  const recent = [...inYear].reverse();
+  const entryRows = inYear.map((e) => ({ ...e, project: (e.project_id && projectName.get(e.project_id)) || "" }));
+  const performanceRows = projects.rows.flatMap((p) =>
+    used.flatMap((currency) => {
+      const entries = finance.rows.filter((e) => e.project_id === p.id && e.currency === currency);
+      return entries.length ? [{ projectId: p.id, project: p.name, currency, ...totals(entries) }] : [];
+    }),
+  );
 
   return (
     <>
@@ -137,45 +141,7 @@ async function Finance({ searchParams }: { searchParams: Search }) {
               <CardDescription>All time, by project and currency</CardDescription>
             </CardHeader>
             <CardContent>
-              {finance.rows.some((e) => e.project_id) ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Project</TableHead>
-                      <TableHead className="text-right">Budget</TableHead>
-                      <TableHead className="text-right">Spent</TableHead>
-                      <TableHead className="text-right">Received</TableHead>
-                      <TableHead className="text-right">Outstanding</TableHead>
-                      <TableHead className="text-right">Net</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {projects.rows.flatMap((p) =>
-                      used.map((currency) => {
-                        const entries = finance.rows.filter((e) => e.project_id === p.id && e.currency === currency);
-                        if (!entries.length) return null;
-                        const t = totals(entries);
-                        const over = t.budget > 0 && t.spent > t.budget;
-                        return (
-                          <TableRow key={`${p.id}-${currency}`}>
-                            <TableCell>
-                              <Link href={`/admin/projects/${p.id}`} className="font-medium hover:underline">{p.name}</Link>
-                              {over ? <span className="block text-xs text-destructive">Over budget</span> : null}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">{money(t.budget, currency)}</TableCell>
-                            <TableCell className={`text-right tabular-nums ${over ? "text-destructive" : ""}`}>{money(t.spent, currency)}</TableCell>
-                            <TableCell className="text-right tabular-nums">{money(t.received, currency)}</TableCell>
-                            <TableCell className="text-right tabular-nums">{money(t.outstanding, currency)}</TableCell>
-                            <TableCell className={`text-right font-medium tabular-nums ${t.net < 0 ? "text-destructive" : ""}`}>{money(t.net, currency)}</TableCell>
-                          </TableRow>
-                        );
-                      }),
-                    )}
-                  </TableBody>
-                </Table>
-              ) : (
-                <Empty>Link entries to a project to compare them.</Empty>
-              )}
+              <PerformanceTable rows={performanceRows} />
             </CardContent>
           </Card>
         ) : null}
@@ -183,44 +149,10 @@ async function Finance({ searchParams }: { searchParams: Search }) {
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Entries in {year}</CardTitle>
-            <CardDescription>
-              {recent.length > SHOWN ? `Latest ${SHOWN} of ${recent.length}. The export has all of them.` : `${recent.length} recorded`}
-            </CardDescription>
+            <CardDescription>{inYear.length} recorded</CardDescription>
           </CardHeader>
           <CardContent>
-            {recent.length === 0 ? (
-              <Empty>Nothing in {year}.</Empty>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead><span className="sr-only">Edit</span></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {recent.slice(0, SHOWN).map((e) => (
-                    <TableRow key={e.id}>
-                      <TableCell>{dayMonth(e.entry_date)}</TableCell>
-                      <TableCell title={FINANCE_KINDS.find((k) => k.value === e.kind)?.label}>{KIND[e.kind]}</TableCell>
-                      <TableCell className="max-w-64 truncate">
-                        {e.description || e.category || "—"}
-                        {e.project_id ? <span className="block truncate text-xs text-muted-foreground">{projectName.get(e.project_id)}</span> : null}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">{money(Number(e.amount), e.currency)}</TableCell>
-                      <TableCell className="text-right">
-                        <RecordDialog name="finance" record={e} options={options} canDelete trigger={<Button size="icon-sm" variant="ghost" aria-label="Edit entry" />}>
-                          <Pencil />
-                        </RecordDialog>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
+            <EntriesTable rows={entryRows} options={options} />
           </CardContent>
         </Card>
       </div>

@@ -2,14 +2,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
-import { Empty, SetupNotice, Tag } from "@/components/studio/bits";
+import { ScheduleTable } from "@/components/admin/tables/schedule-table";
+import { SetupNotice } from "@/components/studio/bits";
 import { RecordDialog } from "@/components/studio/record-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMember } from "@/lib/admin/auth";
 import { readAll } from "@/lib/studio/data";
-import { addDays, dayMonth, isoDay, onDay, parseDay, shortDay, span, startOfWeek } from "@/lib/studio/dates";
+import { addDays, dayMonth, isoDay, parseDay, startOfWeek } from "@/lib/studio/dates";
 import type { Allocation, Crew, Equipment, Project } from "@/lib/studio/types";
 
 type Search = Promise<{ week?: string }>;
@@ -20,7 +21,6 @@ async function Schedule({ searchParams }: { searchParams: Search }) {
   const { week } = await searchParams;
   const start = startOfWeek(parseDay(week) ?? parseDay(isoDay(new Date()))!);
   const end = addDays(start, 7);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
 
   const [crew, kit, allocations, projects] = await Promise.all([
     readAll<Crew>(supabase, "crew", "name"),
@@ -41,26 +41,23 @@ async function Schedule({ searchParams }: { searchParams: Search }) {
   const today = isoDay(new Date());
   const times = (day: string) => ({ starts_at: `${day}T09:00`, ends_at: `${day}T17:00` });
   const defaultDay = today >= isoDay(start) && today < isoDay(end) ? today : isoDay(start);
-  // An assigned person or item may since have been marked unavailable: still name it when editing.
-  const optionsFor = (field: "crew_id" | "equipment_id", id: string, label: string) => ({
-    ...options,
-    [field]: options[field].some((o) => o.value === id) ? options[field] : [...options[field], { value: id, label }],
-  });
+  const itemsFor = (field: "crew_id" | "equipment_id", id: string) =>
+    allocations.rows
+      .filter((a) => a[field] === id)
+      .map((a) => ({ ...a, label: a.note || (a.project_id ? (projectName.get(a.project_id) ?? "") : "") }));
 
   const groups = [
     {
       title: "Crew",
-      field: "crew_id" as const,
       kind: "crew" as const,
       empty: "No crew added yet.",
-      rows: crew.rows.map((c) => ({ record: c, id: c.id, name: c.name, sub: c.job, state: c.active ? null : "unavailable", bookable: c.active })),
+      rows: crew.rows.map((c) => ({ record: c, id: c.id, name: c.name, sub: c.job ?? "", state: c.active ? null : "unavailable", bookable: c.active, items: itemsFor("crew_id", c.id) })),
     },
     {
       title: "Equipment",
-      field: "equipment_id" as const,
       kind: "equipment" as const,
       empty: "No equipment added yet.",
-      rows: kit.rows.map((e) => ({ record: e, id: e.id, name: e.name, sub: e.category, state: e.condition === "available" ? null : e.condition, bookable: e.condition === "available" })),
+      rows: kit.rows.map((e) => ({ record: e, id: e.id, name: e.name, sub: e.category ?? "", state: e.condition === "available" ? null : e.condition, bookable: e.condition === "available", items: itemsFor("equipment_id", e.id) })),
     },
   ];
 
@@ -101,74 +98,17 @@ async function Schedule({ searchParams }: { searchParams: Search }) {
               ) : null}
             </CardHeader>
             <CardContent>
-              {group.rows.length === 0 ? (
-                <Empty>{group.empty}</Empty>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[760px] table-fixed border-collapse text-xs">
-                    <thead>
-                      <tr>
-                        <th className="w-40 border-b p-2 text-left font-medium text-muted-foreground">Name</th>
-                        {days.map((d) => (
-                          <th key={d.toISOString()} className={`border-b p-2 text-left font-medium ${isoDay(d) === today ? "text-foreground" : "text-muted-foreground"}`}>
-                            {shortDay(d)}
-                            {isoDay(d) === today ? " · today" : ""}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {group.rows.map((row) => (
-                        <tr key={row.id} className="align-top">
-                          <th scope="row" className="border-b p-2 text-left font-normal">
-                            <span className="block text-sm font-medium break-words">{row.name}</span>
-                            <span className="block text-muted-foreground">{row.sub}</span>
-                            {row.state ? <Tag value={row.state} /> : null}
-                            {isAdmin ? (
-                              <RecordDialog name={group.kind} record={row.record} canDelete trigger={<Button variant="link" size="xs" className="h-auto p-0" />}>
-                                Edit
-                              </RecordDialog>
-                            ) : null}
-                          </th>
-                          {days.map((d) => {
-                            const day = isoDay(d);
-                            const items = allocations.rows.filter((a) => a[group.field] === row.id && onDay(a.starts_at, a.ends_at, d));
-                            return (
-                              <td key={day} className="border-b border-l p-1">
-                                <div className="grid gap-1">
-                                  {items.map((a) => (
-                                    <RecordDialog
-                                      key={a.id}
-                                      name="allocation"
-                                      record={a}
-                                      canDelete={isAdmin}
-                                      options={optionsFor(group.field, row.id, row.name)}
-                                      trigger={<button type="button" className="grid cursor-pointer rounded-md bg-primary p-1.5 text-left text-primary-foreground" />}
-                                    >
-                                      <span className="font-medium">{span(a.starts_at, a.ends_at)}</span>
-                                      <span className="truncate opacity-80">{a.note || (a.project_id ? projectName.get(a.project_id) : "")}</span>
-                                    </RecordDialog>
-                                  ))}
-                                  {row.bookable ? (
-                                    <RecordDialog
-                                      name="allocation"
-                                      preset={{ ...times(day), [group.field]: row.id }}
-                                      options={options}
-                                      trigger={<button type="button" aria-label={`Assign ${row.name} on ${shortDay(d)}`} className="h-6 cursor-pointer rounded-md border border-dashed text-muted-foreground opacity-50 hover:opacity-100" />}
-                                    >
-                                      +
-                                    </RecordDialog>
-                                  ) : null}
-                                </div>
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              <ScheduleTable
+                // A new week starts with a clean sort and search.
+                key={isoDay(start)}
+                kind={group.kind}
+                rows={group.rows}
+                weekStart={isoDay(start)}
+                today={today}
+                options={options}
+                isAdmin={isAdmin}
+                empty={group.empty}
+              />
             </CardContent>
           </Card>
         ))}
