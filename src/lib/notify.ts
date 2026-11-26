@@ -10,6 +10,9 @@ type Notice = {
   preferred?: string;
   enquiry?: string;
   message?: string;
+  service?: string;
+  budget?: string;
+  preferred_date?: string;
 };
 
 /** Emails the studio about a new enquiry through Resend. A no-op until it is configured. */
@@ -26,6 +29,9 @@ export async function notifyStudio(lead: Notice) {
     lead.phone && `Phone: ${lead.phone}`,
     lead.preferred && `Prefers: ${lead.preferred}`,
     lead.enquiry && `Topic: ${lead.enquiry}`,
+    lead.service && `Service: ${lead.service}`,
+    lead.budget && `Budget: ${lead.budget}`,
+    lead.preferred_date && `Preferred date: ${lead.preferred_date}`,
     lead.message && `\n${lead.message}`,
     `\nOpen the dashboard: ${SITE.origin}/admin`,
   ];

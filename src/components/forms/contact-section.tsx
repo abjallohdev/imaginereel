@@ -22,9 +22,25 @@ import { Pic } from "@/components/site/parts";
 import { StudioInput, StudioTextarea } from "./fields";
 import { UnderlineField } from "./underline-field";
 
-const STEP_LABELS = ["You", "Reach you", "Project"] as const;
+const STEP_LABELS = ["You", "Reach you", "Project", "Plan"] as const;
 
-export function ContactSection({ content }: { content: SectionValues }) {
+/** Which topic a listed service belongs under. */
+const TOPIC: Record<string, EnquiryType> = {
+  film: "Film & video",
+  audio: "Audio & podcasts",
+  photography: "Photo & content",
+  space_hire: "Space hire",
+  other: "Something else",
+};
+const NO_SERVICE = "Not sure yet";
+
+export function ContactSection({
+  content,
+  services,
+}: {
+  content: SectionValues;
+  services: { name: string; category: string }[];
+}) {
   const secRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
@@ -41,6 +57,9 @@ export function ContactSection({ content }: { content: SectionValues }) {
       email: "",
       phone: "",
       message: "",
+      service: "",
+      budget: "",
+      preferredDate: "",
       website: "",
     },
   });
@@ -60,6 +79,15 @@ export function ContactSection({ content }: { content: SectionValues }) {
     window.addEventListener(ENQUIRY_TYPE_EVENT, onType);
     return () => window.removeEventListener(ENQUIRY_TYPE_EVENT, onType);
   }, [setValue]);
+
+  // "Enquire" on the Services page arrives with ?service=…: fill in what is already known.
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("service");
+    const match = services.find((s) => s.name === asked);
+    if (!match) return;
+    setValue("service", match.name);
+    setValue("enquiry", TOPIC[match.category] ?? "Something else");
+  }, [services, setValue]);
 
   async function go(delta: 1 | -1) {
     if (delta > 0) {
@@ -82,6 +110,9 @@ export function ContactSection({ content }: { content: SectionValues }) {
           preferred: v.preferred,
           enquiry: v.enquiry,
           message: v.message,
+          service: v.service && v.service !== NO_SERVICE ? v.service : undefined,
+          budget: v.budget || undefined,
+          preferred_date: v.preferredDate || undefined,
           website: v.website ?? "",
           intent: "contact",
         });
@@ -158,7 +189,20 @@ export function ContactSection({ content }: { content: SectionValues }) {
           ))}
         </ol>
 
-        <form ref={formRef} className="cf-form" onSubmit={onSubmit} noValidate>
+        <form
+          ref={formRef}
+          className="cf-form"
+          noValidate
+          onSubmit={(e) => {
+            // Enter in an earlier step means "continue", not "send".
+            if (step < STEP_LABELS.length - 1) {
+              e.preventDefault();
+              void go(1);
+              return;
+            }
+            void onSubmit(e);
+          }}
+        >
           <label className="cf-hp" aria-hidden="true">
             Website
             <input tabIndex={-1} autoComplete="off" {...register("website")} />
@@ -236,6 +280,46 @@ export function ContactSection({ content }: { content: SectionValues }) {
             </UnderlineField>
             <UnderlineField prefix="cf" id="cf-message" label="Message" error={errors.message?.message}>
               <StudioTextarea id="cf-message" rows={2} placeholder=" " {...register("message")} />
+            </UnderlineField>
+            <div className="cf-nav">
+              <button type="button" className="cf-btn ghost cf-prev" onClick={() => go(-1)}>
+                Back
+              </button>
+              <button type="button" className="cf-btn primary cf-next" onClick={() => go(1)}>
+                Continue
+              </button>
+            </div>
+          </div>
+
+          {/* Everything here is optional. */}
+          <div className={`cf-step${step === 3 ? " active" : ""}`}>
+            {services.length ? (
+              <UnderlineField prefix="cf" id="cf-service" label="Service (optional)" error={errors.service?.message}>
+                <Controller
+                  control={control}
+                  name="service"
+                  render={({ field }) => (
+                    <Select value={field.value ?? ""} onValueChange={field.onChange}>
+                      <SelectTrigger id="cf-service" onBlur={field.onBlur}>
+                        <SelectValue placeholder={NO_SERVICE} />
+                      </SelectTrigger>
+                      <SelectContent className="studio-select">
+                        {[NO_SERVICE, ...services.map((s) => s.name)].map((o) => (
+                          <SelectItem key={o} value={o}>
+                            {o}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </UnderlineField>
+            ) : null}
+            <UnderlineField prefix="cf" id="cf-budget" label="Estimated budget (optional)" error={errors.budget?.message}>
+              <StudioInput id="cf-budget" placeholder=" " {...register("budget")} />
+            </UnderlineField>
+            <UnderlineField prefix="cf" id="cf-date" label="Preferred date (optional)" error={errors.preferredDate?.message}>
+              <StudioInput id="cf-date" type="date" placeholder=" " {...register("preferredDate")} />
             </UnderlineField>
             <div className="cf-nav">
               <button type="button" className="cf-btn ghost cf-prev" onClick={() => go(-1)}>

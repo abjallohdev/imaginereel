@@ -81,11 +81,19 @@ export async function convertLead(id: string, withProject: boolean): Promise<Res
   }
 
   if (withProject) {
+    // The chosen service tells us the kind of work, if it is still on the list.
+    const { data: asked } = lead.service
+      ? await supabase.from("services").select("category").eq("name", lead.service).limit(1)
+      : { data: null };
     const { error } = await supabase.from("projects").insert({
-      name: `${lead.enquiry || "Enquiry"} – ${lead.name}`.slice(0, 120),
+      name: `${lead.service || lead.enquiry || "Enquiry"} – ${lead.name}`.slice(0, 120),
       client_id: clientId,
       stage: "lead",
-      description: lead.message || null,
+      service: asked?.[0]?.category ?? null,
+      start_date: lead.preferred_date ?? null,
+      description:
+        [lead.message, lead.budget && `Estimated budget: ${lead.budget}`].filter(Boolean).join("\n\n").slice(0, 2000) ||
+        null,
     });
     if (error) return { error: "The client was saved, but the project couldn’t be created." };
   }

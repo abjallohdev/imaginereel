@@ -54,7 +54,7 @@ async function Today() {
   const upcoming = <T,>(table: string) =>
     readAll<T>(supabase, table, "starts_at", (q) => q.lt("starts_at", weekEnd.toISOString()).gt("ends_at", start.toISOString()));
 
-  const [bookings, allocations, rooms, crew, kit, projects, deliverables, tasks, finance, fresh, invoices, loans, paperwork] = await Promise.all([
+  const [bookings, allocations, rooms, crew, kit, projects, deliverables, tasks, finance, fresh, invoices, loans, paperwork, awaiting] = await Promise.all([
     upcoming<Booking>("bookings"),
     upcoming<Allocation>("allocations"),
     readAll<Room>(supabase, "rooms", "name"),
@@ -72,6 +72,9 @@ async function Today() {
     readAll<Loan>(supabase, "equipment_loans", "out_at", (q) => q.is("returned_at", null)),
     // Row-level security gives staff only releases, permits and licences.
     readAll<Agreement>(supabase, "agreements", "title"),
+    isAdmin
+      ? supabase.from("portfolio_items").select("id", { count: "exact", head: true }).eq("status", "in_review")
+      : { count: 0 },
   ]);
   if (bookings.failed || rooms.failed) return <SetupNotice />;
 
@@ -139,6 +142,12 @@ async function Today() {
             </Link>
           ))}
         </div>
+
+        {awaiting.count ? (
+          <Link href="/admin/portfolio?status=in_review" className="rounded-lg border bg-card px-4 py-3 text-sm hover:bg-muted">
+            {awaiting.count === 1 ? "1 portfolio piece is" : `${awaiting.count} portfolio pieces are`} waiting for your approval →
+          </Link>
+        ) : null}
 
         <section className="grid gap-3">
           <h2 className="text-sm font-medium text-muted-foreground">In the studio</h2>

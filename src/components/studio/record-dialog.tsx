@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ImageField } from "./image-field";
 import { deleteRecord, saveRecord } from "@/lib/studio/actions";
 import { entity, schemaFor, toValues, type EntityName, type Option, type Values } from "@/lib/studio/entities";
 
@@ -85,7 +86,13 @@ function RecordForm({ name, record, preset, options = {}, hide = [], parent, can
             return (
               <div key={f.name} className={`grid content-start gap-1.5 ${f.half ? "" : "sm:col-span-2"}`}>
                 <Label htmlFor={id}>{f.label}</Label>
-                {f.type === "select" ? (
+                {f.type === "image" ? (
+                  <Controller
+                    control={control}
+                    name={f.name}
+                    render={({ field }) => <ImageField id={id} value={field.value} onChange={field.onChange} />}
+                  />
+                ) : f.type === "select" ? (
                   <Controller
                     control={control}
                     name={f.name}

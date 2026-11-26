@@ -207,6 +207,27 @@ Run all of `supabase/008-legal.sql` once.
 This keeps track of paperwork. It does not write contracts, collect signatures or tell you what the
 law requires: have a lawyer provide your templates and say how long to keep them.
 
+## Services, portfolio and testimonials
+
+Run all of `supabase/009-public-content.sql` once, in the Supabase SQL editor.
+
+- **Services & pricing** (Website menu, admins): name, category, pricing (price on request, fixed,
+  starting from, per hour, per day or package), add-ons, delivery time. A service appears on
+  `/services` only when **Show on the website** is Yes. "Price on request" stores no figure.
+- **Portfolio** (Work menu, everyone): staff add a piece and **Send for approval**; only an admin can
+  publish it, and only with a cover picture and the client's agreement. Staff cannot change or delete a
+  published piece. To send one back, set it to Draft and write a review note. Today shows admins how
+  many are waiting.
+- **Testimonials** (Website menu, admins): published only when the person agreed to be quoted.
+- **Website:** published work is at `/work`, services at `/services`, testimonials on both. The home
+  page links to a page only once it has something on it. Changes show at once.
+- **Enquiries:** the contact form ends with an optional step for service, budget and preferred date.
+  "Enquire" on a service fills in the service. Turning an enquiry into a project carries these over.
+
+Cover pictures are stored in a public bucket: anyone who has a picture's long, random address can
+open it, even before the piece is published, and removing a piece does not delete its picture. Upload
+only finished, shareable images; delete files in Supabase, Storage, `portfolio-media`.
+
 ## Good to know
 
 - A free Supabase project pauses after a period of inactivity. While paused, sign-ups fail and

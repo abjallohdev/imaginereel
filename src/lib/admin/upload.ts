@@ -15,7 +15,7 @@ function sniff(bytes: Uint8Array) {
 /** Stores the form's "file" in a public bucket. Callers must have checked the admin role. */
 export async function storeImage(
   supabase: SupabaseClient,
-  bucket: "event-media" | "site-media",
+  bucket: "event-media" | "site-media" | "portfolio-media",
   form: FormData,
 ): Promise<{ url?: string; error?: string }> {
   const file = form.get("file");

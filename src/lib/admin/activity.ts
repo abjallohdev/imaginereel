@@ -10,6 +10,9 @@ export const AREAS = [
   { value: "agreements", label: "Contracts" },
   { value: "finance_entries", label: "Money" },
   { value: "leads", label: "Enquiries" },
+  { value: "services", label: "Services" },
+  { value: "portfolio_items", label: "Portfolio" },
+  { value: "testimonials", label: "Testimonials" },
   { value: "staff", label: "Staff" },
 ];
 
@@ -34,6 +37,7 @@ const NOUNS: Record<string, string> = {
   crew_rates: "crew rate",
   billing_settings: "settings",
   leads: "enquiry",
+  portfolio_items: "portfolio piece",
   site_content: "page content",
   allocations: "assignment",
   crew: "crew member",

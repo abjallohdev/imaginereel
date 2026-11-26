@@ -1,8 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireAdmin, requireMember } from "@/lib/admin/auth";
+import { storeImage } from "@/lib/admin/upload";
+import { SHOWCASE_CACHE_TAG } from "@/lib/current-showcase";
 import { ENTITIES, entity, schemaFor, toRow, type EntityName, type Values } from "./entities";
 import { isStage, type Stage } from "./pipeline";
 
@@ -10,6 +12,14 @@ type Result = { error?: string };
 
 const isEntity = (name: unknown): name is EntityName =>
   typeof name === "string" && Object.hasOwn(ENTITIES, name);
+
+/** Records the public website shows: saving one refreshes those pages at once. */
+const PUBLIC: EntityName[] = ["service", "portfolio", "testimonial"];
+
+function refresh(name: EntityName) {
+  if (PUBLIC.includes(name)) updateTag(SHOWCASE_CACHE_TAG);
+  revalidatePath("/admin", "layout");
+}
 
 function explain(code: string | undefined, name: EntityName, message?: string) {
   // Rules written in the database (invoices, payouts, payments) explain themselves.
@@ -51,7 +61,7 @@ export async function saveRecord(
   const { data, error } = await query.select("id");
   if (error || !data?.length) return { error: explain(error?.code, name, error?.message) };
 
-  revalidatePath("/admin", "layout");
+  refresh(name);
   return {};
 }
 
@@ -63,7 +73,7 @@ export async function deleteRecord(name: EntityName, id: string): Promise<Result
   if (error || !data?.length) {
     return { error: error?.code === "23503" || error?.code === "P0001" ? explain(error.code, name, error.message) : "Couldn’t delete." };
   }
-  revalidatePath("/admin", "layout");
+  refresh(name);
   return {};
 }
 
@@ -105,4 +115,10 @@ export async function returnItem(loanId: string, note: string, repair: string): 
   }
   revalidatePath("/admin", "layout");
   return {};
+}
+
+/** A cover picture for the portfolio. Staff may add drafts, so they may upload too. */
+export async function uploadPortfolioImage(form: FormData) {
+  const { supabase } = await requireMember();
+  return storeImage(supabase, "portfolio-media", form);
 }

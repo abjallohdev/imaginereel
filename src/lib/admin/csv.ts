@@ -1,7 +1,7 @@
 import type { Lead } from "./leads";
 
 const COLUMNS = [
-  "created_at", "intent", "status", "name", "email", "phone", "preferred", "enquiry",
+  "created_at", "intent", "status", "name", "email", "phone", "preferred", "enquiry", "service", "budget", "preferred_date",
   "message", "notes", "utm_source", "utm_medium", "utm_campaign", "referrer",
 ] as const satisfies readonly (keyof Lead)[];
 

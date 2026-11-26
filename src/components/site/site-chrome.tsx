@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { NAV_LINKS, SITE } from "@/lib/content";
 import { CalendarIcon, MButton, MLink } from "./mbtn";
 import { useCalendly } from "./calendly";
@@ -25,14 +26,21 @@ export function SiteChrome({
   eventName,
   location,
   email,
+  pages,
 }: {
+  /** Separate pages that currently have something to show. */
+  pages: { href: "/work" | "/services"; label: string }[];
   eventName: string | null;
   location: string;
   email: string;
 }) {
   // A long name would collide with the header buttons.
   const eventLabel = eventName && eventName.length <= 16 ? eventName : "Event";
-  const links = eventName ? [{ href: "#event", label: eventLabel }, ...NAV_LINKS] : [...NAV_LINKS];
+  // With extra pages in the header, "Process" makes way: it is still on the scroll.
+  const sections = pages.length ? NAV_LINKS.filter((l) => l.href !== "#process") : [...NAV_LINKS];
+  const chapters = eventName ? [{ href: "#event", label: eventLabel }, ...sections] : sections;
+  // "Contact" stays last.
+  const links = [...chapters.slice(0, -1), ...pages, ...chapters.slice(-1)];
   const promo = eventName ? { href: "#event", label: eventLabel } : { href: "#hire", label: "Hire the space" };
   const [open, setOpen] = useState(false);
   const { open: openCalendly } = useCalendly();
@@ -40,14 +48,21 @@ export function SiteChrome({
 
   return (
     <>
-      <header className="site-header" data-header>
+      <header className={pages.length ? "site-header has-pages" : "site-header"} data-header>
         <Wordmark />
         <nav className="desktop-nav" aria-label="Primary navigation">
-          {links.map((l) => (
-            <a key={l.href} href={l.href}>
-              {l.label}
-            </a>
-          ))}
+          {links.map((l) =>
+            l.href.startsWith("/") ? (
+              <Link key={l.href} href={l.href}>
+                {l.label}
+              </Link>
+            ) : (
+              // Plain anchors: the scroll engine handles these.
+              <a key={l.href} href={l.href}>
+                {l.label}
+              </a>
+            ),
+          )}
         </nav>
         <div className="header-ctas">
           <MLink href={promo.href} icon={<CalendarIcon />}>
@@ -85,14 +100,23 @@ export function SiteChrome({
             <Wordmark menuClose onClick={close} />
           </div>
           <nav className="mm-nav" aria-label="Primary">
-            {links.map((l, i) => (
-              <a key={l.href} href={l.href} onClick={close}>
+            {links.map((l, i) => {
+              const inner = (
                 <span className="mm-linkin">
                   <em>{String(i + 1).padStart(2, "0")}</em>
                   {l.label}
                 </span>
-              </a>
-            ))}
+              );
+              return l.href.startsWith("/") ? (
+                <Link key={l.href} href={l.href} onClick={close}>
+                  {inner}
+                </Link>
+              ) : (
+                <a key={l.href} href={l.href} onClick={close}>
+                  {inner}
+                </a>
+              );
+            })}
           </nav>
           <div className="mm-foot">
             <div className="mm-ctas">

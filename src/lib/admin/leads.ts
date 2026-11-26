@@ -20,6 +20,9 @@ export type Lead = {
   preferred: string | null;
   enquiry: string | null;
   message: string | null;
+  service?: string | null;
+  budget?: string | null;
+  preferred_date?: string | null;
   utm_source: string;
   utm_medium: string;
   utm_campaign: string;

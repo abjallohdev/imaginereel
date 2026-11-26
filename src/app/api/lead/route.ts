@@ -47,7 +47,20 @@ export async function POST(request: Request) {
   if (database) {
     deliveries.push(
       (async () => {
-        const { error } = await database.from("leads").insert(payload);
+        let { error } = await database.from("leads").insert(payload);
+        // The enquiry matters more than its newest fields: before 009 has been run, keep them
+        // in the message rather than losing the lead.
+        if (error && (error.code === "PGRST204" || error.code === "42703")) {
+          const { service, budget, preferred_date, ...older } = payload;
+          const extra = [
+            service && `Service: ${service}`,
+            budget && `Budget: ${budget}`,
+            preferred_date && `Preferred date: ${preferred_date}`,
+          ].filter(Boolean);
+          ({ error } = await database
+            .from("leads")
+            .insert({ ...older, message: [older.message, ...extra].filter(Boolean).join("\n") }));
+        }
         if (error) throw new Error(`database: ${error.message}`);
       })(),
     );

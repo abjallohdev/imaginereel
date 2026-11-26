@@ -11,7 +11,7 @@ export type Option = { value: string; label: string };
 export type Field = {
   name: string;
   label: string;
-  type: "text" | "email" | "tel" | "url" | "textarea" | "select" | "date" | "datetime" | "money";
+  type: "text" | "email" | "tel" | "url" | "textarea" | "select" | "date" | "datetime" | "money" | "image";
   required?: boolean;
   max?: number;
   /** Fixed choices. Selects without these are filled by the page (rooms, projects …). */
@@ -46,9 +46,70 @@ export const FINANCE_KINDS: Option[] = [
   { value: "expense", label: "Expense (money spent)" },
 ];
 
+const yesNo: Option[] = [{ value: "true", label: "Yes" }, { value: "false", label: "No" }];
+/** Stored as true/false in the database, chosen as Yes/No in the form. */
+const BOOLEANS = ["active", "on_hold", "available", "featured", "client_cleared", "consent"];
+
+export const PRICING_MODELS: Option[] = [
+  { value: "quote", label: "Price on request" },
+  { value: "fixed", label: "Fixed price" },
+  { value: "starting_from", label: "Starting from" },
+  { value: "hourly", label: "Per hour" },
+  { value: "daily", label: "Per day" },
+  { value: "package", label: "Package" },
+];
+export const PORTFOLIO_STATUSES: Option[] = choices("draft", "in_review", "published");
+
 const notes: Field = { name: "notes", label: "Notes", type: "textarea", max: 2000 };
 
 export const ENTITIES = {
+  service: {
+    label: "service",
+    table: "services",
+    adminOnly: true,
+    fields: [
+      { name: "name", label: "Service name", type: "text", required: true, max: 120 },
+      { name: "category", label: "Category", type: "select", options: SERVICES, initial: "film", required: true, half: true },
+      { name: "available", label: "Show on the website", type: "select", options: yesNo, initial: "false", required: true, half: true },
+      { name: "description", label: "Description", type: "textarea", max: 600 },
+      { name: "pricing_model", label: "Pricing", type: "select", options: PRICING_MODELS, initial: "quote", required: true },
+      { name: "base_price", label: "Price (leave empty if on request)", type: "money", half: true },
+      { name: "currency", label: "Currency", type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })), initial: "SLE", required: true, half: true },
+      { name: "addons", label: "Add-ons, one per line", type: "textarea", max: 600 },
+      { name: "delivery_time", label: "Typical delivery time", type: "text", max: 80, half: true },
+      { name: "featured", label: "Highlight it", type: "select", options: yesNo, initial: "false", required: true, half: true },
+    ],
+  },
+  portfolio: {
+    label: "portfolio piece",
+    table: "portfolio_items",
+    fields: [
+      { name: "title", label: "Title", type: "text", required: true, max: 120 },
+      { name: "image_url", label: "Cover picture", type: "image", max: 500 },
+      { name: "category", label: "Category", type: "select", options: SERVICES, initial: "film", required: true, half: true },
+      { name: "client_credit", label: "Client credit (public)", type: "text", max: 120, half: true },
+      { name: "summary", label: "About the work (public)", type: "textarea", max: 600 },
+      { name: "video_url", label: "Link to watch or listen", type: "url", max: 500 },
+      { name: "project_id", label: "Project (internal)", type: "select" },
+      { name: "client_cleared", label: "Client agreed to show it", type: "select", options: yesNo, initial: "false", required: true, half: true },
+      { name: "status", label: "Status", type: "select", options: PORTFOLIO_STATUSES, initial: "draft", required: true, half: true },
+      { name: "featured", label: "Show first", type: "select", options: yesNo, initial: "false", required: true },
+      { name: "review_note", label: "Review note (internal)", type: "textarea", max: 500 },
+    ],
+  },
+  testimonial: {
+    label: "testimonial",
+    table: "testimonials",
+    adminOnly: true,
+    fields: [
+      { name: "quote", label: "What they said", type: "textarea", required: true, max: 500 },
+      { name: "author", label: "Name", type: "text", required: true, max: 80, half: true },
+      { name: "role", label: "Role or company", type: "text", max: 100, half: true },
+      { name: "project_id", label: "Project (internal)", type: "select" },
+      { name: "consent", label: "They agreed to be quoted", type: "select", options: yesNo, initial: "false", required: true, half: true },
+      { name: "status", label: "Status", type: "select", options: choices("draft", "published"), initial: "draft", required: true, half: true },
+    ],
+  },
   room: {
     label: "room",
     table: "rooms",
@@ -260,6 +321,7 @@ const PATTERNS: Partial<Record<Field["type"], [RegExp, string]>> = {
   money: [/^\d{1,11}(\.\d{1,2})?$/, "Enter a number such as 1500 or 1500.50"],
   email: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a valid email"],
   url: [/^https?:\/\/\S+$/, "Start the link with http:// or https://"],
+  image: [/^https?:\/\/\S+$/, "Upload a picture"],
   tel: [/^[+\d][\d\s()+-]{5,}$/, "Enter a valid phone number"],
 };
 
@@ -296,6 +358,12 @@ export function schemaFor(name: EntityName) {
     if (v.started_on && v.expected_back && v.expected_back < v.started_on) issue("expected_back", "Before it started");
     if (name === "agreement" && v.status === "signed" && !v.signed_on) issue("signed_on", "When was it signed?");
     if (v.starts_on && v.expires_on && v.expires_on < v.starts_on) issue("expires_on", "Before it starts");
+    if (name === "service" && v.pricing_model !== "quote" && !v.base_price) issue("base_price", "Enter the price, or choose price on request");
+    if (name === "portfolio" && v.status === "published") {
+      if (v.client_cleared !== "true") issue("client_cleared", "The client must agree first");
+      if (!v.image_url) issue("image_url", "A published piece needs a picture");
+    }
+    if (name === "testimonial" && v.status === "published" && v.consent !== "true") issue("consent", "They must agree first");
     if (name === "loan" && Boolean(v.crew_id) === Boolean(v.holder)) {
       issue("holder", "Choose a crew member or type a name, not both");
     }
@@ -313,7 +381,7 @@ export function toRow(name: EntityName, values: Values) {
       if (v === "") return [f.name, null];
       if (f.type === "datetime") return [f.name, `${v}:00.000Z`];
       if (f.type === "money") return [f.name, Number(v)];
-      if (f.name === "active" || f.name === "on_hold") return [f.name, v === "true"];
+      if (BOOLEANS.includes(f.name)) return [f.name, v === "true"];
       return [f.name, v];
     }),
   );

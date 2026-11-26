@@ -27,6 +27,9 @@ async function Detail({ params }: { params: Params }) {
   const facts = [
     ["Type", INTENT_LABELS[lead.intent]],
     ["Topic", lead.enquiry],
+    ["Service", lead.service],
+    ["Estimated budget", lead.budget],
+    ["Preferred date", lead.preferred_date],
     ["Email", lead.email],
     ["Phone", lead.phone],
     ["Prefers", lead.preferred],
