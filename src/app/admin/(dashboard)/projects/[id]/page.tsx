@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ExternalLink, Pencil, Plus } from "lucide-react";
 import { z } from "zod";
+import { LinkTabs } from "@/components/admin/link-tabs";
 import { PageHeader } from "@/components/admin/page-header";
 import { Empty, Tag, words } from "@/components/studio/bits";
 import { PaperworkCard } from "@/components/studio/paperwork-card";
@@ -21,8 +22,9 @@ import { agreementOptions } from "@/lib/studio/legal-data";
 import type { Allocation, Booking, Client, Crew, Deliverable, Equipment, FinanceEntry, Project, Room, Task } from "@/lib/studio/types";
 
 type Params = Promise<{ id: string }>;
+type Search = Promise<{ tab?: string }>;
 
-async function Detail({ params }: { params: Params }) {
+async function Detail({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { supabase, role } = await requireMember();
   const isAdmin = role === "admin";
   const { id } = await params;
@@ -47,6 +49,14 @@ async function Detail({ params }: { params: Params }) {
   ]);
 
   const today = isoDay(new Date());
+  const tabs = [
+    { value: "work", label: "Work" },
+    { value: "schedule", label: "Schedule" },
+    { value: "paperwork", label: "Paperwork" },
+    ...(isAdmin ? [{ value: "money", label: "Money" }] : []),
+  ];
+  const asked = (await searchParams).tab;
+  const view = tabs.some((t) => t.value === asked) ? asked! : "work";
   const parent = { project_id: id };
   const [paperwork, lists] = await Promise.all([mine<Agreement>("agreements", "title"), agreementOptions(supabase, role)]);
   const client = clients.rows.find((c) => c.id === project.client_id);
@@ -73,16 +83,6 @@ async function Detail({ params }: { params: Params }) {
                 View client
               </Link>
             ) : null}
-            {isAdmin && client ? (
-              <>
-                <Link href={`/admin/billing/new?kind=quote&project=${id}`} className={buttonVariants({ variant: "outline" })}>
-                  New quote
-                </Link>
-                <Link href={`/admin/billing/new?kind=invoice&project=${id}`} className={buttonVariants({ variant: "outline" })}>
-                  New invoice
-                </Link>
-              </>
-            ) : null}
             <RecordDialog name="project" record={project} options={clientOptions} canDelete={isAdmin} trigger={<Button variant="outline" />}>
               <Pencil />
               Edit project
@@ -90,13 +90,21 @@ async function Detail({ params }: { params: Params }) {
           </>
         }
       />
-      <div className="grid items-start gap-4 p-4 md:p-6 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-4 p-4 md:p-6">
         {project.description ? (
-          <Card className="lg:col-span-2">
+          <Card>
             <CardContent className="whitespace-pre-wrap">{project.description}</CardContent>
           </Card>
         ) : null}
 
+        <LinkTabs
+          label="Project"
+          value={view}
+          items={tabs.map((t) => ({ ...t, href: t.value === "work" ? `/admin/projects/${id}` : `/admin/projects/${id}?tab=${t.value}` }))}
+        />
+
+        {view === "work" ? (
+          <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Client deliverables</CardTitle>
@@ -164,11 +172,10 @@ async function Detail({ params }: { params: Params }) {
             ))}
           </CardContent>
         </Card>
+          </div>
+        ) : null}
 
-        {paperwork.failed ? null : (
-          <PaperworkCard rows={paperwork.rows} today={today} options={lists.options} preset={{ project_id: id, client_id: project.client_id ?? "" }} />
-        )}
-
+        {view === "schedule" ? (
         <Card>
           <CardHeader>
             <CardTitle>Schedule</CardTitle>
@@ -190,8 +197,32 @@ async function Detail({ params }: { params: Params }) {
             ))}
           </CardContent>
         </Card>
+        ) : null}
 
-        {isAdmin ? (
+        {view === "paperwork" ? (
+          <>
+        {paperwork.failed ? (
+          <p className="text-muted-foreground">Run 008-legal.sql to track contracts and releases.</p>
+        ) : (
+          <PaperworkCard rows={paperwork.rows} today={today} options={lists.options} preset={{ project_id: id, client_id: project.client_id ?? "" }} />
+        )}
+          </>
+        ) : null}
+
+        {view === "money" && isAdmin ? (
+          <div className="grid items-start gap-4">
+            {client ? (
+              <div className="flex flex-wrap gap-2">
+                <Link href={`/admin/billing/new?kind=quote&project=${id}`} className={buttonVariants({ variant: "outline" })}>
+                  New quote
+                </Link>
+                <Link href={`/admin/billing/new?kind=invoice&project=${id}`} className={buttonVariants({ variant: "outline" })}>
+                  New invoice
+                </Link>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">Add a client to this project to quote or invoice it.</p>
+            )}
           <Card>
             <CardHeader>
               <CardTitle>Budget and money</CardTitle>
@@ -236,16 +267,17 @@ async function Detail({ params }: { params: Params }) {
               <a href="/admin/finance" className="text-sm font-medium underline underline-offset-4">All entries in Finance</a>
             </CardContent>
           </Card>
+          </div>
         ) : null}
       </div>
     </>
   );
 }
 
-export default function ProjectPage({ params }: { params: Params }) {
+export default function ProjectPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
     <Suspense fallback={<Skeleton className="m-6 h-96" />}>
-      <Detail params={params} />
+      <Detail params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

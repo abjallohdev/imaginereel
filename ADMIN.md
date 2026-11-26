@@ -70,6 +70,12 @@ it in Vercel. Vercel's free Hobby plan is for non-commercial use, so a studio ne
 - Uploaded images are public, even for drafts, to anyone who has the address. Removing or deleting
   leaves the file in Supabase Storage (`event-media`); delete it there if it must go.
 
+## Finding your way
+
+The sidebar is grouped by task: **Today**; **Work** (projects, clients, contracts); **Schedule**
+(studio calendar, crew, equipment); and, for admins, **Money**, **Website** and **Settings**. A project
+page has Work, Schedule, Paperwork and (admins) Money tabs.
+
 ## Today
 
 The dashboard opens on **Today**: bookings, who and what is out, deliverables and tasks that are
@@ -101,10 +107,10 @@ Only the very first admin is created by hand (steps 4–5 above).
 
 ### Getting started
 
-1. **Calendar → Add room** for each space you rent out.
-2. **Calendar → New booking**: room, who rented it, from and until. The database refuses double
+1. **Studio calendar → Add room** for each space you rent out.
+2. **Studio calendar → New booking**: room, who rented it, from and until. The database refuses double
    bookings; cancelled ones free the slot. Times are GMT.
-3. **Crew & equipment**: add people and kit, then assign them. No one can be in two places at once.
+3. **Crew** and **Equipment**: add people and kit, then assign them. No one can be in two places at once.
 4. **Projects**: add deliverables (with due dates and file links) and tasks. Link bookings and
    assignments to a project to see its schedule.
 5. **Finance** (admins): record four kinds of entry — *agreed fee* (what a client will pay),
@@ -178,7 +184,7 @@ Run all of `supabase/007-equipment.sql` once. **Do this before using the updated
   holder at a time. **Check in** can note damage and open a repair in the same step.
 - **Maintenance:** an open job marks the item "in repair" and blocks check-out; finishing it frees the
   item. *Record cost* (admins) adds the expense to Finance.
-- **Time off** (Crew schedule): days someone can't work. They can't be assigned then, and time off
+- **Time off** (Crew): days someone can't work. They can't be assigned then, and time off
   can't be added over existing work. **Availability** shows two weeks at a glance.
 - **Reminders** appear on Today: late returns, service due within 14 days, insurance ending within 30
   and hire ending within 7. They are not emailed.
