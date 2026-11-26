@@ -3,6 +3,7 @@
  * the browser and again on the server, and which role may touch it.
  */
 import { z } from "zod";
+import { AGREEMENT_STATUSES, AGREEMENT_TYPES } from "./legal";
 import { SERVICES, SOURCES, STAGES } from "./pipeline";
 
 export type Option = { value: string; label: string };
@@ -62,6 +63,24 @@ export const ENTITIES = {
         initial: "true",
         required: true,
       },
+      notes,
+    ],
+  },
+  agreement: {
+    label: "document",
+    table: "agreements",
+    fields: [
+      { name: "type", label: "Type", type: "select", options: AGREEMENT_TYPES, initial: "talent_release", required: true, half: true },
+      { name: "status", label: "Status", type: "select", options: AGREEMENT_STATUSES, initial: "needed", required: true, half: true },
+      { name: "title", label: "Title", type: "text", required: true, max: 160 },
+      { name: "party", label: "Who it is with", type: "text", max: 160 },
+      { name: "project_id", label: "Project (optional)", type: "select" },
+      { name: "client_id", label: "Client (optional)", type: "select", half: true },
+      { name: "crew_id", label: "Crew member (optional)", type: "select", half: true },
+      { name: "signed_on", label: "Signed on", type: "date", half: true },
+      { name: "reference", label: "Reference number", type: "text", max: 80, half: true },
+      { name: "starts_on", label: "Valid from", type: "date", half: true },
+      { name: "expires_on", label: "Expires", type: "date", half: true },
       notes,
     ],
   },
@@ -275,6 +294,8 @@ export function schemaFor(name: EntityName) {
     if (v.out_at && v.due_at && v.due_at <= v.out_at) issue("due_at", "Must be after it goes out");
     if (v.started_on && v.finished_on && v.finished_on < v.started_on) issue("finished_on", "Before it started");
     if (v.started_on && v.expected_back && v.expected_back < v.started_on) issue("expected_back", "Before it started");
+    if (name === "agreement" && v.status === "signed" && !v.signed_on) issue("signed_on", "When was it signed?");
+    if (v.starts_on && v.expires_on && v.expires_on < v.starts_on) issue("expires_on", "Before it starts");
     if (name === "loan" && Boolean(v.crew_id) === Boolean(v.holder)) {
       issue("holder", "Choose a crew member or type a name, not both");
     }

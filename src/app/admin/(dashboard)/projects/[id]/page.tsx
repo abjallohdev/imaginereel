@@ -5,6 +5,7 @@ import { ExternalLink, Pencil, Plus } from "lucide-react";
 import { z } from "zod";
 import { PageHeader } from "@/components/admin/page-header";
 import { Empty, Tag, words } from "@/components/studio/bits";
+import { PaperworkCard } from "@/components/studio/paperwork-card";
 import { RecordDialog } from "@/components/studio/record-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +16,8 @@ import { dayMonth, isoDay, span } from "@/lib/studio/dates";
 import { CURRENCIES } from "@/lib/studio/entities";
 import { money, totals } from "@/lib/studio/money";
 import { stageLabel } from "@/lib/studio/pipeline";
+import type { Agreement } from "@/lib/studio/legal";
+import { agreementOptions } from "@/lib/studio/legal-data";
 import type { Allocation, Booking, Client, Crew, Deliverable, Equipment, FinanceEntry, Project, Room, Task } from "@/lib/studio/types";
 
 type Params = Promise<{ id: string }>;
@@ -45,6 +48,7 @@ async function Detail({ params }: { params: Params }) {
 
   const today = isoDay(new Date());
   const parent = { project_id: id };
+  const [paperwork, lists] = await Promise.all([mine<Agreement>("agreements", "title"), agreementOptions(supabase, role)]);
   const client = clients.rows.find((c) => c.id === project.client_id);
   const clientOptions = { client_id: clients.rows.map((c) => ({ value: c.id, label: c.name })) };
   const names = new Map<string, string>([...crew.rows, ...kit.rows, ...rooms.rows].map((r) => [r.id, r.name]));
@@ -160,6 +164,10 @@ async function Detail({ params }: { params: Params }) {
             ))}
           </CardContent>
         </Card>
+
+        {paperwork.failed ? null : (
+          <PaperworkCard rows={paperwork.rows} today={today} options={lists.options} preset={{ project_id: id, client_id: project.client_id ?? "" }} />
+        )}
 
         <Card>
           <CardHeader>

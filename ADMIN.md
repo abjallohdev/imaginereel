@@ -185,6 +185,22 @@ Run all of `supabase/007-equipment.sql` once. **Do this before using the updated
 
 Check-outs are separate from schedule assignments: assigning a camera to a shoot doesn't check it out.
 
+## Contracts, releases and licences
+
+Run all of `supabase/008-legal.sql` once.
+
+- **Contracts & releases** records each document, who it is with, its status (needed → drafted →
+  sent → signed), validity dates and a signed copy (PDF or photo, stored privately).
+- List what a job needs as **Needed** on its project page; it stays flagged until signed.
+- **Staff** see and manage talent releases, location releases and permits, and music licences. Client
+  and crew contracts, NDAs, insurance and other documents are for admins. Only admins delete.
+- **Reminders** on Today: expired, expiring within 30 days, and anything unsigned on a project that
+  is booked or underway. They are not emailed.
+- Replacing a file keeps the old one in Supabase Storage (`agreements`).
+
+This keeps track of paperwork. It does not write contracts, collect signatures or tell you what the
+law requires: have a lawyer provide your templates and say how long to keep them.
+
 ## Good to know
 
 - A free Supabase project pauses after a period of inactivity. While paused, sign-ups fail and

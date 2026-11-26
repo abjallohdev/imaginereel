@@ -5,16 +5,19 @@ import { Mail, Pencil, Phone, Plus } from "lucide-react";
 import { z } from "zod";
 import { PageHeader } from "@/components/admin/page-header";
 import { Empty, Tag } from "@/components/studio/bits";
+import { PaperworkCard } from "@/components/studio/paperwork-card";
 import { RecordDialog } from "@/components/studio/record-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMember } from "@/lib/admin/auth";
 import { readAll } from "@/lib/studio/data";
-import { dayMonth, span } from "@/lib/studio/dates";
+import { dayMonth, isoDay, span } from "@/lib/studio/dates";
 import { CURRENCIES } from "@/lib/studio/entities";
 import { money, totals } from "@/lib/studio/money";
 import { sourceLabel } from "@/lib/studio/pipeline";
+import type { Agreement } from "@/lib/studio/legal";
+import { agreementOptions } from "@/lib/studio/legal-data";
 import type { Booking, Client, FinanceEntry, Project, Room } from "@/lib/studio/types";
 
 type Params = Promise<{ id: string }>;
@@ -42,6 +45,10 @@ async function Detail({ params }: { params: Params }) {
     (e) => (e.project_id && ids.has(e.project_id)) || (e.booking_id && bookingIds.has(e.booking_id)),
   );
   const roomName = new Map(rooms.rows.map((r) => [r.id, r.name]));
+  const [paperwork, lists] = await Promise.all([
+    readAll<Agreement>(supabase, "agreements", "title", (q) => q.eq("client_id", id)),
+    agreementOptions(supabase, role),
+  ]);
 
   return (
     <>
@@ -140,6 +147,10 @@ async function Detail({ params }: { params: Params }) {
             )}
           </CardContent>
         </Card>
+
+        {paperwork.failed ? null : (
+          <PaperworkCard rows={paperwork.rows} today={isoDay(new Date())} options={lists.options} preset={{ client_id: id }} />
+        )}
 
         {isAdmin ? (
           <Card className="lg:col-span-2">

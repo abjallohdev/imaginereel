@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin/auth";
+import { sniffPaper as sniff } from "@/lib/admin/upload";
 import {
   documentSchema,
   paymentSchema,
@@ -220,16 +221,6 @@ export async function deletePayout(id: string): Promise<Result> {
 }
 
 /* ---------- expense receipts ---------- */
-
-/** Trust the bytes, not the name: images or a real PDF only. */
-function sniff(bytes: Uint8Array) {
-  const ascii = (from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { ext: "jpg", type: "image/jpeg" };
-  if (bytes[0] === 0x89 && ascii(1, 4) === "PNG") return { ext: "png", type: "image/png" };
-  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return { ext: "webp", type: "image/webp" };
-  if (ascii(0, 5) === "%PDF-") return { ext: "pdf", type: "application/pdf" };
-  return null;
-}
 
 export async function uploadReceipt(entryId: string, form: FormData): Promise<Result> {
   const { supabase } = await requireAdmin();

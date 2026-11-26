@@ -78,10 +78,10 @@ function RecordForm({ name, record, preset, options = {}, hide = [], parent, can
           .map((f) => {
             const id = `${name}-${f.name}`;
             const error = errors[f.name]?.message as string | undefined;
-            const choices = f.options ?? [
-              ...(f.required ? [] : [{ value: "", label: "None" }]),
-              ...(options[f.name] ?? []),
-            ];
+            // A page may narrow a fixed list (say, by role); otherwise it fills the open ones.
+            const choices = f.options
+              ? (options[f.name] ?? f.options)
+              : [...(f.required ? [] : [{ value: "", label: "None" }]), ...(options[f.name] ?? [])];
             return (
               <div key={f.name} className={`grid content-start gap-1.5 ${f.half ? "" : "sm:col-span-2"}`}>
                 <Label htmlFor={id}>{f.label}</Label>

@@ -11,6 +11,7 @@ import { standing, type Doc } from "@/lib/billing/types";
 import { readAll } from "@/lib/studio/data";
 import { addDays, dayName, isoDay, onDay, parseDay, span } from "@/lib/studio/dates";
 import { reminders } from "@/lib/studio/gear";
+import { legalReminders, type Agreement } from "@/lib/studio/legal";
 import { money, unpaid } from "@/lib/studio/money";
 import type { Allocation, Booking, Crew, Deliverable, Equipment, FinanceEntry, Loan, Project, Room, Task } from "@/lib/studio/types";
 
@@ -53,7 +54,7 @@ async function Today() {
   const upcoming = <T,>(table: string) =>
     readAll<T>(supabase, table, "starts_at", (q) => q.lt("starts_at", weekEnd.toISOString()).gt("ends_at", start.toISOString()));
 
-  const [bookings, allocations, rooms, crew, kit, projects, deliverables, tasks, finance, fresh, invoices, loans] = await Promise.all([
+  const [bookings, allocations, rooms, crew, kit, projects, deliverables, tasks, finance, fresh, invoices, loans, paperwork] = await Promise.all([
     upcoming<Booking>("bookings"),
     upcoming<Allocation>("allocations"),
     readAll<Room>(supabase, "rooms", "name"),
@@ -69,6 +70,8 @@ async function Today() {
       ? readAll<Doc>(supabase, "documents", "due_date", (q) => q.eq("kind", "invoice").eq("status", "sent").lt("due_date", today))
       : { rows: [] as Doc[], failed: false },
     readAll<Loan>(supabase, "equipment_loans", "out_at", (q) => q.is("returned_at", null)),
+    // Row-level security gives staff only releases, permits and licences.
+    readAll<Agreement>(supabase, "agreements", "title"),
   ]);
   if (bookings.failed || rooms.failed) return <SetupNotice />;
 
@@ -158,6 +161,11 @@ async function Today() {
           <Panel title="Equipment reminders" note="Late returns, servicing, insurance and hire dates" empty="Nothing to chase.">
             {reminders(kit.rows, loans.rows, new Date()).map((r) => (
               <Row key={`${r.itemId}-${r.detail}`} href={`/admin/equipment/${r.itemId}`} title={r.title} late={r.late} detail={r.detail} />
+            ))}
+          </Panel>
+          <Panel title="Contracts & releases" note="Expiring, expired, or unsigned on work underway" empty="Nothing to chase.">
+            {legalReminders(paperwork.rows, projects.rows, today).map((r) => (
+              <Row key={r.id} href="/admin/legal" title={r.title} late={r.late} detail={r.detail} />
             ))}
           </Panel>
           <Panel title="Client deliverables" note="Overdue or due within a week" empty="Nothing due.">
