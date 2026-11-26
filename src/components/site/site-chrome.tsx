@@ -21,7 +21,11 @@ function Wordmark({ menuClose, onClick }: { menuClose?: boolean; onClick?: () =>
 }
 
 /** Fixed header, hamburger and the stripe-curtain mobile menu — they share one open state. */
-export function SiteChrome() {
+export function SiteChrome({ eventName }: { eventName: string | null }) {
+  // A long name would collide with the header buttons.
+  const eventLabel = eventName && eventName.length <= 16 ? eventName : "Event";
+  const links = eventName ? [{ href: "#event", label: eventLabel }, ...NAV_LINKS] : [...NAV_LINKS];
+  const promo = eventName ? { href: "#event", label: eventLabel } : { href: "#hire", label: "Hire the space" };
   const [open, setOpen] = useState(false);
   const { open: openCalendly } = useCalendly();
   const close = () => setOpen(false);
@@ -31,16 +35,16 @@ export function SiteChrome() {
       <header className="site-header" data-header>
         <Wordmark />
         <nav className="desktop-nav" aria-label="Primary navigation">
-          {NAV_LINKS.map((l) => (
+          {links.map((l) => (
             <a key={l.href} href={l.href}>
               {l.label}
             </a>
           ))}
         </nav>
         <div className="header-ctas">
-          <MLink href="#frontier" icon={<CalendarIcon />}>
-            <span className="lbl-full">Frontier 1.0</span>
-            <span className="lbl-short">Frontier 1.0</span>
+          <MLink href={promo.href} icon={<CalendarIcon />}>
+            <span className="lbl-full">{promo.label}</span>
+            <span className="lbl-short">{promo.label}</span>
           </MLink>
           <MButton icon={<CalendarIcon />} onClick={() => openCalendly()}>
             <span className="lbl-full">Book a call</span>
@@ -73,7 +77,7 @@ export function SiteChrome() {
             <Wordmark menuClose onClick={close} />
           </div>
           <nav className="mm-nav" aria-label="Primary">
-            {NAV_LINKS.map((l, i) => (
+            {links.map((l, i) => (
               <a key={l.href} href={l.href} onClick={close}>
                 <span className="mm-linkin">
                   <em>{String(i + 1).padStart(2, "0")}</em>
@@ -84,8 +88,8 @@ export function SiteChrome() {
           </nav>
           <div className="mm-foot">
             <div className="mm-ctas">
-              <MLink href="#frontier" icon={<CalendarIcon />} onClick={close}>
-                Frontier 1.0
+              <MLink href={promo.href} icon={<CalendarIcon />} onClick={close}>
+                {promo.label}
               </MLink>
               <MButton
                 icon={<CalendarIcon />}

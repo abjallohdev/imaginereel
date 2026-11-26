@@ -14,8 +14,8 @@ event, film, audio and photography services, space hire and lead-capture forms.
 4. Have the privacy policy and disclaimer written properly.
 5. Connect the admin dashboard ([ADMIN.md](ADMIN.md)): until then a production site has nowhere
    to keep sign-ups and enquiries and will refuse them.
-6. The flyer pop-up stops by itself at `EVENT.endsAt` (6 PM, 30 December 2026, visitor's clock).
-   After that, remove the event chapters, nav link, hero card copy and Event JSON-LD.
+6. Events, including the flyer pop-up, are managed at `/admin/events` (see [ADMIN.md](ADMIN.md)).
+   Until `supabase/002-events.sql` has been run, the built-in Frontier 1.0 event is shown.
 
 ## Typography
 

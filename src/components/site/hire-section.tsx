@@ -5,7 +5,7 @@ import { requestEnquiryType } from "@/lib/enquiry-intent";
 import { Eyebrow, SectionNumber } from "./parts";
 
 /** Renting the space to other companies and professionals. */
-export function HireSection() {
+export function HireSection({ num }: { num: string }) {
   return (
     <section className="place section-pad chapter chapter-ink" id="hire">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -19,7 +19,7 @@ export function HireSection() {
         alt="Warm light across a studio floor"
       />
       <div className="place-shade" />
-      <SectionNumber num="06" title="Space hire" />
+      <SectionNumber num={num} title="Space hire" />
       <div className="place-grid">
         <div className="reveal">
           <Eyebrow>{HIRE.eyebrow}</Eyebrow>

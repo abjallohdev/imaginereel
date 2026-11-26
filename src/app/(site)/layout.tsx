@@ -6,7 +6,7 @@ import "@/styles/site.css";
 import "@/styles/overrides.css";
 import "@/styles/legal.css";
 import "@/styles/type.css";
-import { EVENT, SITE } from "@/lib/content";
+import { SITE } from "@/lib/content";
 
 /** Display face for headlines and figures. It has no dashes or superscripts: those fall back. */
 const display = localFont({
@@ -59,18 +59,6 @@ const jsonLd = [
     email: SITE.email,
     description: SITE.description,
     logo: `${SITE.origin}/assets/event/logo-mark.png`,
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "Event",
-    name: `${EVENT.name} ${EVENT.edition}: ${EVENT.tagline}`,
-    description: EVENT.summary,
-    startDate: EVENT.startsAt,
-    endDate: EVENT.endsAt,
-    isAccessibleForFree: true,
-    image: `${SITE.origin}${EVENT.flyer}`,
-    location: { "@type": "Place", name: EVENT.venue, address: { "@type": "PostalAddress", addressCountry: "SL" } },
-    organizer: { "@type": "Organization", name: SITE.name, url: SITE.origin },
   },
 ];
 

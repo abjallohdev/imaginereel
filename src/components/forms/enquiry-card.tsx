@@ -6,17 +6,20 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { gsap } from "@/lib/motion/gsap";
 import { enquirySchema, upsellSchema, type EnquiryValues } from "@/lib/schemas";
 import { submitLead } from "@/lib/lead";
-import { EVENT, FALLBACK_ERROR } from "@/lib/content";
+import { FALLBACK_ERROR } from "@/lib/content";
+import { eventTitle, shortDate, type SiteEvent } from "@/lib/events";
 import { StudioInput } from "./fields";
 import { UnderlineField } from "./underline-field";
 import { useCalendly } from "@/components/site/calendly";
 
 type Mode = "updates" | "callback";
 
-const COPY = {
+const copyFor = (event: SiteEvent | null) => ({
   updates: {
-    eyebrow: "Frontier 1.0 · 30 December",
-    intro: "Free entry at Bintumani Conference Hall. Leave your details for event updates.",
+    eyebrow: event ? `${eventTitle(event)} · ${shortDate(event.startsAt)}` : "Studio updates",
+    intro: event
+      ? `${event.entry ? `${event.entry} at` : "At"} ${event.venue}. Leave your details for event updates.`
+      : "Leave your details and we’ll keep you posted about what’s coming next.",
     send: "Keep me posted",
     toggle: "Request a call back",
   },
@@ -26,7 +29,7 @@ const COPY = {
     send: "Request a call back",
     toggle: "← Just email me updates",
   },
-} as const;
+});
 
 /** Blur-dissolve a text swap, the card's one transition grammar. */
 function swapText(el: HTMLElement | null, set: (t: string) => void, next: string) {
@@ -38,7 +41,8 @@ function swapText(el: HTMLElement | null, set: (t: string) => void, next: string
     .to(el, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "power2.out" });
 }
 
-export function EnquiryCard() {
+export function EnquiryCard({ event }: { event: SiteEvent | null }) {
+  const COPY = copyFor(event);
   const { open: openCalendly } = useCalendly();
   const cardRef = useRef<HTMLElement>(null);
   const formWrapRef = useRef<HTMLDivElement>(null);
@@ -121,6 +125,8 @@ export function EnquiryCard() {
         phone: values.phone ?? "",
         website: values.website ?? "",
         intent: values.mode,
+        // Which event the sign-up was for, shown in the dashboard.
+        enquiry: event ? eventTitle(event).slice(0, 80) : undefined,
       });
       const card = cardRef.current;
       if (card) card.style.minHeight = `${card.offsetHeight}px`; // the card never resizes on the swap
@@ -277,7 +283,7 @@ export function EnquiryCard() {
           <i className="fmc-line" />
         </p>
         <div className="line">
-          <span>Event updates</span>
+          <span>{event ? "Event updates" : "Studio updates"}</span>
         </div>
         <div className="line">
           <span>
@@ -287,9 +293,13 @@ export function EnquiryCard() {
         <div className="line">
           <span className="fmc-to">{success?.email || "your inbox"}</span>
         </div>
-        <a className="fmc-btn primary fmc-view" href={EVENT.flyer} target="_blank" rel="noopener">
-          View the flyer
-        </a>
+        {event?.flyerUrl ? (
+          <a className="fmc-btn primary fmc-view" href={event.flyerUrl} target="_blank" rel="noopener">
+            View the flyer
+          </a>
+        ) : (
+          <span className="fmc-view" />
+        )}
         <div className="fmc-upsell">
           <p className="fmc-upsell-intro">
             If you would like further information, enter your number below and we will be happy to give

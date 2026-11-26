@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
+  CalendarCog,
   CalendarDays,
   ChevronsUpDown,
   ExternalLink,
@@ -109,6 +110,16 @@ export function AppSidebar({ email, newCount }: { email: string; newCount: numbe
                     {newCount}
                   </SidebarMenuBadge>
                 ) : null}
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip="Events"
+                  isActive={pathname.startsWith("/admin/events")}
+                  render={<Link href="/admin/events" onClick={close} />}
+                >
+                  <CalendarCog />
+                  <span>Events</span>
+                </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>

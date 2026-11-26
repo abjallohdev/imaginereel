@@ -1,13 +1,13 @@
 /**
- * Every piece of site copy lives here. Event and contact details come from the studio's
- * Frontier 1.0 flyer; descriptive copy is a draft for the studio to approve.
+ * Every piece of site copy lives here. Contact details come from the studio's flyer; descriptive copy is a draft for the studio
+ * to approve. Events are managed in the dashboard (see lib/events.ts).
  */
 export const SITE = {
   name: "iMAGiNEREEL STUDiOS",
   shortName: "iMAGiNEREEL",
   origin: process.env.NEXT_PUBLIC_SITE_ORIGIN ?? "https://www.imaginereel.com",
   description:
-    "iMAGiNEREEL STUDiOS — film, audio, photography and creative content in Sierra Leone, with space for hire. Home of Frontier 1.0.",
+    "iMAGiNEREEL STUDiOS — film, audio, photography and creative content in Sierra Leone, with space for hire.",
   email: "info@imaginereelstudios.com",
   location: "Sierra Leone",
   year: 2026,
@@ -20,7 +20,6 @@ export const CONTACTS = [{ name: "Call us", display: "+232 75 077627", tel: "+23
 export const CALENDLY_URL = process.env.NEXT_PUBLIC_CALENDLY_URL ?? "";
 
 export const NAV_LINKS = [
-  { href: "#frontier", label: "Frontier 1.0" },
   { href: "#film", label: "Film" },
   { href: "#sound", label: "Sound" },
   { href: "#stills", label: "Stills" },
@@ -33,45 +32,10 @@ export const HERO = {
   eyebrow: "Sierra Leone · Creative studio",
   heading: ["Imagine it.", "Reel it."] as [string, string],
   intro: ["Film, audio, photography and content.", "We make it, or you hire the space."],
-  cta: "Frontier 1.0 · 30 December",
 };
 
-export const EVENT_TYPE = "Frontier 1.0 event";
-
-/** Remove the two event chapters (and this nav link) once the day has passed. */
-export const EVENT = {
-  series: "ImagineFest for Creators",
-  name: "Frontier",
-  edition: "1.0",
-  tagline: "The creative industry connect",
-  summary:
-    "A public showcase, networking and activation event for Sierra Leone’s creative economy.",
-  date: "Wednesday, 30 December 2026",
-  startsAt: "2026-12-30T14:00:00+00:00",
-  endsAt: "2026-12-30T18:00:00+00:00",
-  venue: "Bintumani Conference Hall, Aberdeen",
-  presentations: [
-    ["Presentation 1", "2:00 – 3:00 PM"],
-    ["Presentation 2", "5:00 – 6:00 PM"],
-  ],
-  welcome: "Free entry. Families, schools and children welcome.",
-  creators: [
-    "Film & Television",
-    "Documentaries",
-    "Podcasts",
-    "Photography",
-    "Digital Media & Content Creation",
-  ],
-  activities: [
-    "Creative networking",
-    "Live showcase",
-    "Tech & brand activation",
-    "Cross-industry collaboration",
-  ],
-  extras: "Free photoshoot, and lots of free prizes to be won.",
-  flyer: "/assets/event/frontier-flyer.webp",
-  portrait: "/assets/event/frontier-portrait.jpg",
-} as const;
+/** Contact-form topic for questions about whichever event is current. */
+export const EVENT_TYPE = "Event";
 
 export type Discipline = {
   id: string;

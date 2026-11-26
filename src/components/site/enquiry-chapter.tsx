@@ -1,10 +1,11 @@
 import { EnquiryCard } from "@/components/forms/enquiry-card";
+import type { SiteEvent } from "@/lib/events";
 
 /**
  * The enquiry card: on DESKTOP this chapter overlays the hero (same grid cell); on MOBILE
  * it is its own one-viewport chapter after the hero.
  */
-export function EnquiryChapter() {
+export function EnquiryChapter({ event }: { event: SiteEvent | null }) {
   return (
     <section className="form-chapter chapter" id="enquire" aria-label="Enquiry">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -19,7 +20,7 @@ export function EnquiryChapter() {
         aria-hidden="true"
       />
       <div className="form-shade" />
-      <EnquiryCard />
+      <EnquiryCard event={event} />
     </section>
   );
 }

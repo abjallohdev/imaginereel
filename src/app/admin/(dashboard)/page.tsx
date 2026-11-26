@@ -9,16 +9,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireAdmin } from "@/lib/admin/auth";
 import { formatWhen, INTENT_LABELS } from "@/lib/admin/leads";
 import { overview } from "@/lib/admin/stats";
-import { EVENT } from "@/lib/content";
+import { getCurrentEvent } from "@/lib/current-event";
+import { eventTitle } from "@/lib/events";
 
 async function Overview() {
   const { supabase } = await requireAdmin();
-  const data = await overview(supabase);
+  const [data, event] = await Promise.all([overview(supabase), getCurrentEvent()]);
 
   const stats = [
     { label: "Total enquiries", value: data.total, note: "All time", icon: Inbox },
     { label: "Awaiting reply", value: data.fresh, note: "Marked as new", icon: Sparkles },
-    { label: "Event sign-ups", value: data.updates, note: `${EVENT.name} ${EVENT.edition}`, icon: CalendarDays },
+    { label: "Event sign-ups", value: data.updates, note: event ? `Now promoting ${eventTitle(event)}` : "No event running", icon: CalendarDays },
     { label: "Last 7 days", value: data.week, note: "Received", icon: TrendingUp },
   ];
   const mix = [
