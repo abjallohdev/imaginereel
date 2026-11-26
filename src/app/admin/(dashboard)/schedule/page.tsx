@@ -86,7 +86,7 @@ async function Schedule({ searchParams }: { searchParams: Search }) {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: "Crew schedule" }]}
+        crumbs={[{ label: "Crew" }]}
         title="Crew"
         description={view === "off" ? "Leave, sickness and other days people can’t work." : `${view === "availability" ? "Two weeks from" : "Week of"} ${dayMonth(start)}. Times are GMT.`}
         actions={
