@@ -10,8 +10,9 @@ import { requireMember } from "@/lib/admin/auth";
 import { standing, type Doc } from "@/lib/billing/types";
 import { readAll } from "@/lib/studio/data";
 import { addDays, dayName, isoDay, onDay, parseDay, span } from "@/lib/studio/dates";
+import { reminders } from "@/lib/studio/gear";
 import { money, unpaid } from "@/lib/studio/money";
-import type { Allocation, Booking, Crew, Deliverable, Equipment, FinanceEntry, Project, Room, Task } from "@/lib/studio/types";
+import type { Allocation, Booking, Crew, Deliverable, Equipment, FinanceEntry, Loan, Project, Room, Task } from "@/lib/studio/types";
 
 /** One line in a list: what, a detail, and something on the right. */
 function Row({ href, title, detail, late, aside }: { href: string; title: string; detail: ReactNode; late?: boolean; aside?: ReactNode }) {
@@ -52,7 +53,7 @@ async function Today() {
   const upcoming = <T,>(table: string) =>
     readAll<T>(supabase, table, "starts_at", (q) => q.lt("starts_at", weekEnd.toISOString()).gt("ends_at", start.toISOString()));
 
-  const [bookings, allocations, rooms, crew, kit, projects, deliverables, tasks, finance, fresh, invoices] = await Promise.all([
+  const [bookings, allocations, rooms, crew, kit, projects, deliverables, tasks, finance, fresh, invoices, loans] = await Promise.all([
     upcoming<Booking>("bookings"),
     upcoming<Allocation>("allocations"),
     readAll<Room>(supabase, "rooms", "name"),
@@ -67,6 +68,7 @@ async function Today() {
     isAdmin
       ? readAll<Doc>(supabase, "documents", "due_date", (q) => q.eq("kind", "invoice").eq("status", "sent").lt("due_date", today))
       : { rows: [] as Doc[], failed: false },
+    readAll<Loan>(supabase, "equipment_loans", "out_at", (q) => q.is("returned_at", null)),
   ]);
   if (bookings.failed || rooms.failed) return <SetupNotice />;
 
@@ -151,6 +153,11 @@ async function Today() {
                 detail={[span(a.starts_at, a.ends_at), a.note || (a.project_id ? names.get(a.project_id) : null)].filter(Boolean).join(" · ")}
                 aside={<CalendarDays className="size-4 text-muted-foreground" />}
               />
+            ))}
+          </Panel>
+          <Panel title="Equipment reminders" note="Late returns, servicing, insurance and hire dates" empty="Nothing to chase.">
+            {reminders(kit.rows, loans.rows, new Date()).map((r) => (
+              <Row key={`${r.itemId}-${r.detail}`} href={`/admin/equipment/${r.itemId}`} title={r.title} late={r.late} detail={r.detail} />
             ))}
           </Panel>
           <Panel title="Client deliverables" note="Overdue or due within a week" empty="Nothing due.">

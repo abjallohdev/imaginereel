@@ -22,9 +22,10 @@ export type Field = {
 type Entity = {
   label: string;
   table: string;
-  /** Only admins may create or edit. Staff otherwise can; only admins ever delete these. */
+  /** Only admins may create or edit. Staff otherwise can; only admins delete, unless below. */
   adminOnly?: boolean;
-  /** Staff may delete these too (small, easily re-made rows are still admin-only). */
+  /** Staff may delete these too: quick to get wrong, nothing depends on them. */
+  membersMayDelete?: boolean;
   fields: Field[];
 };
 
@@ -149,7 +150,53 @@ export const ENTITIES = {
       { name: "category", label: "Category", type: "text", max: 60, half: true },
       { name: "serial", label: "Serial or tag", type: "text", max: 80, half: true },
       { name: "condition", label: "Condition", type: "select", options: choices("available", "maintenance", "retired"), initial: "available", required: true },
+      { name: "insurer", label: "Insurer", type: "text", max: 80, half: true },
+      { name: "policy_number", label: "Policy number", type: "text", max: 80, half: true },
+      { name: "insured_until", label: "Insured until", type: "date", half: true },
+      { name: "next_service_on", label: "Next service due", type: "date", half: true },
+      { name: "hired_from", label: "Hired from (if not yours)", type: "text", max: 120, half: true },
+      { name: "hire_ends_on", label: "Hire ends", type: "date", half: true },
       notes,
+    ],
+  },
+  loan: {
+    label: "check-out",
+    table: "equipment_loans",
+    fields: [
+      { name: "equipment_id", label: "Item", type: "select", required: true },
+      { name: "crew_id", label: "Crew member", type: "select", half: true },
+      { name: "holder", label: "Or someone else", type: "text", max: 120, half: true },
+      { name: "kind", label: "Type", type: "select", options: [{ value: "checkout", label: "Studio use" }, { value: "rental", label: "Rented out" }], initial: "checkout", required: true },
+      { name: "out_at", label: "Out from (GMT)", type: "datetime", required: true, half: true },
+      { name: "due_at", label: "Due back (GMT)", type: "datetime", required: true, half: true },
+      { name: "project_id", label: "Project (optional)", type: "select" },
+      { name: "note", label: "Note", type: "text", max: 200 },
+    ],
+  },
+  maintenance: {
+    label: "maintenance job",
+    table: "maintenance",
+    fields: [
+      { name: "equipment_id", label: "Item", type: "select", required: true },
+      { name: "kind", label: "Type", type: "select", options: choices("repair", "service", "inspection"), initial: "repair", required: true, half: true },
+      { name: "serviced_by", label: "Who is doing it", type: "text", max: 120, half: true },
+      { name: "description", label: "What needs doing", type: "textarea", required: true, max: 500 },
+      { name: "started_on", label: "Started", type: "date", required: true, half: true },
+      { name: "expected_back", label: "Expected back", type: "date", half: true },
+      { name: "finished_on", label: "Finished (leave empty while open)", type: "date", half: true },
+      { name: "next_due", label: "Next service after this", type: "date", half: true },
+    ],
+  },
+  timeoff: {
+    label: "time off",
+    table: "crew_time_off",
+    membersMayDelete: true,
+    fields: [
+      { name: "crew_id", label: "Crew member", type: "select", required: true },
+      { name: "starts_on", label: "From", type: "date", required: true, half: true },
+      { name: "ends_on", label: "To (inclusive)", type: "date", required: true, half: true },
+      { name: "reason", label: "Reason", type: "select", options: choices("unavailable", "leave", "sick", "other_job"), initial: "unavailable", required: true },
+      { name: "note", label: "Note", type: "text", max: 200 },
     ],
   },
   allocation: {
@@ -224,6 +271,13 @@ export function schemaFor(name: EntityName) {
     const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
     if (v.starts_at && v.ends_at && v.ends_at <= v.starts_at) issue("ends_at", "Must be after the start");
     if (v.start_date && v.due_date && v.due_date < v.start_date) issue("due_date", "Must not be before the start");
+    if (v.starts_on && v.ends_on && v.ends_on < v.starts_on) issue("ends_on", "Must not be before the start");
+    if (v.out_at && v.due_at && v.due_at <= v.out_at) issue("due_at", "Must be after it goes out");
+    if (v.started_on && v.finished_on && v.finished_on < v.started_on) issue("finished_on", "Before it started");
+    if (v.started_on && v.expected_back && v.expected_back < v.started_on) issue("expected_back", "Before it started");
+    if (name === "loan" && Boolean(v.crew_id) === Boolean(v.holder)) {
+      issue("holder", "Choose a crew member or type a name, not both");
+    }
     if (name === "allocation" && Boolean(v.crew_id) === Boolean(v.equipment_id)) {
       issue("equipment_id", "Choose a crew member or a piece of equipment, not both");
     }

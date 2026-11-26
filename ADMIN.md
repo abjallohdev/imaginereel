@@ -168,6 +168,23 @@ First fill in **Quotes & invoices → Billing details**: name, address, how to p
 This is not accounting software. It does not file tax, run payroll deductions or move money. Ask
 your accountant what your invoices and receipts must show, and keep your own backups.
 
+## Equipment and crew availability
+
+Run all of `supabase/007-equipment.sql` once. **Do this before using the updated dashboard.**
+
+- **Equipment:** admins add items, with insurer, policy and expiry, service date and, for kit you rent
+  in, who from and until when. Staff can check items out and back in and log maintenance.
+- **Check out** to a crew member or a typed name (use *Rented out* for clients). An item has one
+  holder at a time. **Check in** can note damage and open a repair in the same step.
+- **Maintenance:** an open job marks the item "in repair" and blocks check-out; finishing it frees the
+  item. *Record cost* (admins) adds the expense to Finance.
+- **Time off** (Crew schedule): days someone can't work. They can't be assigned then, and time off
+  can't be added over existing work. **Availability** shows two weeks at a glance.
+- **Reminders** appear on Today: late returns, service due within 14 days, insurance ending within 30
+  and hire ending within 7. They are not emailed.
+
+Check-outs are separate from schedule assignments: assigning a camera to a shoot doesn't check it out.
+
 ## Good to know
 
 - A free Supabase project pauses after a period of inactivity. While paused, sign-ups fail and

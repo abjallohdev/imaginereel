@@ -57,8 +57,9 @@ export async function saveRecord(
 
 export async function deleteRecord(name: EntityName, id: string): Promise<Result> {
   if (!isEntity(name) || !z.uuid().safeParse(id).success) return { error: "Invalid input." };
-  const { supabase } = await requireAdmin();
-  const { data, error } = await supabase.from(entity(name).table).delete().eq("id", id).select("id");
+  const def = entity(name);
+  const { supabase } = def.membersMayDelete ? await requireMember() : await requireAdmin();
+  const { data, error } = await supabase.from(def.table).delete().eq("id", id).select("id");
   if (error || !data?.length) {
     return { error: error?.code === "23503" || error?.code === "P0001" ? explain(error.code, name, error.message) : "Couldn’t delete." };
   }
@@ -72,6 +73,36 @@ export async function moveProject(id: string, stage: Stage): Promise<Result> {
   if (!z.uuid().safeParse(id).success || !isStage(stage)) return { error: "Invalid input." };
   const { data, error } = await supabase.from("projects").update({ stage }).eq("id", id).select("id");
   if (error || !data?.length) return { error: "Couldn’t move it." };
+  revalidatePath("/admin", "layout");
+  return {};
+}
+
+/** Bring a checked-out item back, opening a repair job if it came back damaged. */
+export async function returnItem(loanId: string, note: string, repair: string): Promise<Result> {
+  const { supabase } = await requireMember();
+  const parsed = z
+    .object({ id: z.uuid(), note: z.string().trim().max(500), repair: z.string().trim().max(500) })
+    .safeParse({ id: loanId, note, repair });
+  if (!parsed.success) return { error: "Please shorten the notes." };
+
+  const now = new Date();
+  const { data, error } = await supabase
+    .from("equipment_loans")
+    .update({ returned_at: now.toISOString(), return_note: parsed.data.note || null })
+    .eq("id", parsed.data.id)
+    .is("returned_at", null)
+    .select("equipment_id");
+  if (error || !data?.length) return { error: error?.message ?? "It has already been checked in." };
+
+  if (parsed.data.repair) {
+    const { error: failed } = await supabase.from("maintenance").insert({
+      equipment_id: data[0].equipment_id,
+      kind: "repair",
+      description: parsed.data.repair,
+      started_on: now.toISOString().slice(0, 10),
+    });
+    if (failed) return { error: "Checked in, but the repair job couldn’t be opened." };
+  }
   revalidatePath("/admin", "layout");
   return {};
 }
