@@ -11,11 +11,11 @@ export const money = (amount: number, currency: Currency) => {
 /** Work in cents so long columns of decimals add up exactly. */
 const cents = (e: FinanceEntry) => Math.round(Number(e.amount) * 100);
 
-/** A payment settles the fee of the same project or booking, never someone else's. */
+/** A payment settles the fee of the same project, booking or invoice, never someone else's. */
 function owedCents(entries: FinanceEntry[]) {
   const owed = new Map<string, number>();
   for (const e of entries) {
-    const key = e.project_id ?? e.booking_id;
+    const key = e.project_id ?? e.booking_id ?? e.invoice_id;
     if (key && (e.kind === "agreed" || e.kind === "income")) {
       owed.set(key, (owed.get(key) ?? 0) + (e.kind === "agreed" ? cents(e) : -cents(e)));
     }

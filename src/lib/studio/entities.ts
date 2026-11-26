@@ -175,6 +175,7 @@ export const ENTITIES = {
       { name: "entry_date", label: "Date", type: "date", required: true, half: true },
       { name: "category", label: "Category", type: "text", max: 60, half: true },
       { name: "description", label: "Description", type: "text", max: 200 },
+      { name: "method", label: "Paid by", type: "text", max: 40 },
       { name: "project_id", label: "Project (optional)", type: "select" },
       { name: "booking_id", label: "Booking (optional)", type: "select" },
     ],

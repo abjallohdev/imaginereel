@@ -82,4 +82,8 @@ export type FinanceEntry = {
   description: string | null;
   project_id: string | null;
   booking_id: string | null;
+  invoice_id?: string | null;
+  method?: string | null;
+  receipt_number?: string | null;
+  receipt_path?: string | null;
 };

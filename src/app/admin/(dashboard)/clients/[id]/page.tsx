@@ -63,6 +63,16 @@ async function Detail({ params }: { params: Params }) {
                 Call
               </a>
             ) : null}
+            {isAdmin ? (
+              <>
+                <Link href={`/admin/billing/new?kind=quote&client=${id}`} className={buttonVariants({ variant: "outline" })}>
+                  New quote
+                </Link>
+                <Link href={`/admin/billing/new?kind=invoice&client=${id}`} className={buttonVariants({ variant: "outline" })}>
+                  New invoice
+                </Link>
+              </>
+            ) : null}
             <RecordDialog name="client" record={client} canDelete={isAdmin} trigger={<Button />}>
               <Pencil />
               Edit

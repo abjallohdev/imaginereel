@@ -19,6 +19,8 @@ import {
   LayoutDashboard,
   LogOut,
   KeyRound,
+  FileText,
+  HandCoins,
   Phone,
   Sun,
   UserCog,
@@ -68,6 +70,8 @@ const STUDIO = [
   { label: "Clients", href: "/admin/clients", icon: Building2, adminOnly: false },
   { label: "Crew & equipment", href: "/admin/schedule", icon: Users, adminOnly: false },
   { label: "Finance", href: "/admin/finance", icon: Wallet, adminOnly: true },
+  { label: "Quotes & invoices", href: "/admin/billing", icon: FileText, adminOnly: true },
+  { label: "Crew payouts", href: "/admin/payouts", icon: HandCoins, adminOnly: true },
 ];
 
 export function AppSidebar({ email, newCount, isAdmin }: { email: string; newCount: number; isAdmin: boolean }) {

@@ -5,6 +5,7 @@ export const AREAS = [
   { value: "projects", label: "Projects" },
   { value: "clients", label: "Clients" },
   { value: "bookings", label: "Bookings" },
+  { value: "documents", label: "Billing" },
   { value: "finance_entries", label: "Money" },
   { value: "leads", label: "Enquiries" },
   { value: "staff", label: "Staff" },
@@ -22,6 +23,10 @@ export type ActivityEntry = {
 
 const NOUNS: Record<string, string> = {
   finance_entries: "money entry",
+  documents: "quote or invoice",
+  crew_payouts: "payout",
+  crew_rates: "crew rate",
+  billing_settings: "settings",
   leads: "enquiry",
   site_content: "page content",
   allocations: "assignment",

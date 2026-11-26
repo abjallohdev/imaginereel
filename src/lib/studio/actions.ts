@@ -11,7 +11,9 @@ type Result = { error?: string };
 const isEntity = (name: unknown): name is EntityName =>
   typeof name === "string" && Object.hasOwn(ENTITIES, name);
 
-function explain(code: string | undefined, name: EntityName) {
+function explain(code: string | undefined, name: EntityName, message?: string) {
+  // Rules written in the database (invoices, payouts, payments) explain themselves.
+  if (code === "P0001" && message) return message;
   if (code === "23P01") {
     return name === "booking"
       ? "That room is already booked for some of that time."
@@ -47,7 +49,7 @@ export async function saveRecord(
 
   const query = id ? supabase.from(def.table).update(row).eq("id", id) : supabase.from(def.table).insert(row);
   const { data, error } = await query.select("id");
-  if (error || !data?.length) return { error: explain(error?.code, name) };
+  if (error || !data?.length) return { error: explain(error?.code, name, error?.message) };
 
   revalidatePath("/admin", "layout");
   return {};
@@ -58,7 +60,7 @@ export async function deleteRecord(name: EntityName, id: string): Promise<Result
   const { supabase } = await requireAdmin();
   const { data, error } = await supabase.from(entity(name).table).delete().eq("id", id).select("id");
   if (error || !data?.length) {
-    return { error: error?.code === "23503" ? explain(error.code, name) : "Couldn’t delete." };
+    return { error: error?.code === "23503" || error?.code === "P0001" ? explain(error.code, name, error.message) : "Couldn’t delete." };
   }
   revalidatePath("/admin", "layout");
   return {};

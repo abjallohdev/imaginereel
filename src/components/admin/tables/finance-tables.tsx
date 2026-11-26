@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { Pencil } from "lucide-react";
+import { ReceiptCell } from "@/components/billing/receipt-cell";
 import { columnsFor, DataTable } from "@/components/data-table/data-table";
 import { RecordDialog } from "@/components/studio/record-dialog";
 import { Button } from "@/components/ui/button";
@@ -122,6 +123,12 @@ export function EntriesTable({ rows, options }: { rows: EntryRow[]; options: Rec
           enableGlobalFilter: false,
           meta: { className: "text-right tabular-nums" },
           cell: ({ row: { original: e } }) => money(Number(e.amount), e.currency),
+        }),
+        entry.display({
+          id: "receipt",
+          header: "Receipt",
+          meta: { className: "hidden md:table-cell" },
+          cell: ({ row: { original: e } }) => <ReceiptCell entry={e} />,
         }),
         entry.display({
           id: "edit",

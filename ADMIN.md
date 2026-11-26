@@ -146,6 +146,28 @@ names become client records.
   it; client, project and other record names are, and remain after deletion. Changes made by hand in
   Supabase show as "Website or database". It starts from when you run the script.
 
+## Quotes, invoices, receipts and payouts
+
+Run all of `supabase/006-billing.sql` once. Everything here is for admins only.
+
+First fill in **Quotes & invoices → Billing details**: name, address, how to pay, terms and any tax.
+
+- **Quote → invoice:** write a quote, *Issue* it (it gets a number), mark it accepted, then *Create
+  invoice*. You can also invoice directly.
+- **Issued documents can't be edited.** A wrong invoice is voided and a new one written. One with
+  payments must have them removed first (in Finance) before it can be voided.
+- Issuing an invoice records the **agreed fee** in Finance. Don't also type that fee in by hand.
+- **Payments** are recorded on the invoice; each gets a numbered receipt. Overpayment is refused.
+- **Print / PDF** opens a clean page: use your browser's *Save as PDF*. *Email* and *Remind* open
+  your own mail app with the message written; attach the PDF yourself. Nothing is sent automatically.
+- **Expense receipts:** in Finance, attach a photo or PDF to an expense. They are stored privately.
+- **Crew payouts:** set each person's day or hour rate, then turn finished assignments into payouts
+  (*From schedule*). *Pay* records the expense in Finance; *Mark unpaid* removes it. A day rate
+  counts each calendar day an assignment touches.
+
+This is not accounting software. It does not file tax, run payroll deductions or move money. Ask
+your accountant what your invoices and receipts must show, and keep your own backups.
+
 ## Good to know
 
 - A free Supabase project pauses after a period of inactivity. While paused, sign-ups fail and
