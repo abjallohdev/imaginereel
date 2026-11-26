@@ -319,7 +319,24 @@
   width: 100%;
   height: auto;
 }
-.flyer-dialog > button {
+.flyer-dialog > button:not(.event-popup-cta) {
   color: #fff;
   background: rgba(0, 0, 0, 0.72);
+}
+
+/* Auto-opening event flyer: sized so flyer and button always fit the screen together. */
+.flyer-dialog.event-popup {
+  width: min(94vw, calc((92svh - 56px) * 0.714)) !important;
+  max-width: none !important;
+  gap: 0;
+}
+.event-popup-cta {
+  height: 56px;
+  border: 0;
+  background: #f5b82e;
+  color: #15171d;
+  font: 600 11px var(--sans);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
 }

@@ -114,6 +114,9 @@ export function createEngine(): () => void {
     cleanups.push(() => target.removeEventListener(type, fn, opts));
   };
 
+  /** While a dialog is up, wheel, keys and swipes belong to it, not to chapter navigation. */
+  const modalOpen = () => !!document.querySelector('[role="dialog"]');
+
   /* ---- Smooth scroll ---- */
   root.classList.add("gsap-on");
   ScrollTrigger.config({ ignoreMobileResize: true });
@@ -637,12 +640,12 @@ export function createEngine(): () => void {
       const onWheel = (e: Event) => {
         const we = e as WheelEvent;
         e.preventDefault();
-        if (locked) return;
+        if (locked || modalOpen()) return;
         step(we.deltaY > 0 ? 1 : -1);
       };
       const onKey = (e: Event) => {
         const ke = e as KeyboardEvent;
-        if (ke.metaKey || ke.ctrlKey || ke.altKey) return;
+        if (ke.metaKey || ke.ctrlKey || ke.altKey || modalOpen()) return;
         const t = ke.target as HTMLElement | null;
         if (t && (t.matches?.("input,textarea,select,[role=combobox],[role=listbox],[role=option],[role=dialog] *") || t.isContentEditable)) return;
         if (ke.key === "ArrowDown" || ke.key === "PageDown" || ke.key === " ") {
@@ -769,8 +772,11 @@ export function createEngine(): () => void {
         preventDefault: true,
         tolerance: 4,
         onPress: () => tween?.kill(),
-        onChangeY: (self) => setY(y() - self.deltaY),
+        onChangeY: (self) => {
+          if (!modalOpen()) setY(y() - self.deltaY);
+        },
         onRelease: (self) => {
+          if (modalOpen()) return;
           const v = -self.velocityY;
           const coast = TOUCH.coast;
           const throwV = TOUCH.throwVelocity;
