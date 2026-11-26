@@ -1,3 +1,4 @@
+import { Analytics } from "@/components/site/analytics";
 import { Preloader } from "@/components/site/preloader";
 import { CalendlyProvider } from "@/components/site/calendly";
 import { SiteChrome } from "@/components/site/site-chrome";
@@ -16,6 +17,7 @@ export default function Home() {
 
   return (
     <CalendlyProvider>
+      <Analytics />
       <Preloader />
       <SiteChrome />
       <div id="smooth-wrapper">

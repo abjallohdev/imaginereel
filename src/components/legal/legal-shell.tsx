@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Analytics } from "@/components/site/analytics";
 import { SITE } from "@/lib/content";
 
 export function LegalShell({ children }: { children: ReactNode }) {
@@ -15,6 +16,7 @@ export function LegalShell({ children }: { children: ReactNode }) {
         </Link>
       </header>
       <main>{children}</main>
+      <Analytics />
     </div>
   );
 }

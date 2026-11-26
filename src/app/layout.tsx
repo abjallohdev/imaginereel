@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import localFont from "next/font/local";
-import Script from "next/script";
 import "./globals.css";
 import "@/styles/site.css";
 import "@/styles/overrides.css";
@@ -75,8 +74,6 @@ const jsonLd = [
   },
 ];
 
-const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
@@ -88,11 +85,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             dangerouslySetInnerHTML={{ __html: JSON.stringify(d) }}
           />
         ))}
-        {GTM_ID ? (
-          <Script id="gtm" strategy="afterInteractive">
-            {`window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id=${GTM_ID}';document.head.appendChild(s);`}
-          </Script>
-        ) : null}
         {children}
       </body>
     </html>

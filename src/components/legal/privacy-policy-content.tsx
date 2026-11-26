@@ -16,8 +16,9 @@ export function PrivacyContent() {
       <p>To send the updates you asked for, reply to your enquiry and understand which channels work.</p>
       <h2>Who receives it</h2>
       <p>
-        The studio team and the service providers that host the site, deliver enquiries, handle
-        bookings and measure traffic.
+        The studio team and the service providers that host the site (Vercel), store enquiries
+        (Supabase), send email notifications (Resend), handle bookings and measure traffic. They
+        may process information outside Sierra Leone.
       </p>
       <h2>Your choices</h2>
       <p>
