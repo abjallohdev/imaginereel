@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import localFont from "next/font/local";
-import "./globals.css";
+import "../globals.css";
 import "@/styles/site.css";
 import "@/styles/overrides.css";
 import "@/styles/legal.css";
@@ -13,8 +13,8 @@ const display = localFont({
   variable: "--font-display",
   display: "swap",
   src: [
-    { path: "../fonts/typograph-pro-light.ttf", weight: "300", style: "normal" },
-    { path: "../fonts/typograph-pro-semibold.ttf", weight: "600", style: "normal" },
+    { path: "../../fonts/typograph-pro-light.ttf", weight: "300", style: "normal" },
+    { path: "../../fonts/typograph-pro-semibold.ttf", weight: "600", style: "normal" },
   ],
 });
 

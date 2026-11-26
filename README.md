@@ -42,7 +42,7 @@ npm run dev
 
 | Path | What it is |
 | --- | --- |
-| `src/app/page.tsx` | Page composition (one component per chapter) |
+| `src/app/(site)/page.tsx` | Page composition (one component per chapter) |
 | `src/app/api/lead/route.ts` | Lead intake: zod validation, honeypot, saves to Supabase, email alert |
 | `src/app/admin/`, `src/lib/admin/` | Password-protected enquiries dashboard |
 | `supabase/schema.sql` | Tables and row-level security |

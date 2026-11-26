@@ -1,14 +1,16 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { cache } from "react";
 import { supabaseConfig } from "./config";
 import { sessionClient } from "./supabase";
 
 /**
  * The gate for every admin page, action and download. getUser() verifies the token with
  * Supabase; the admins table says whether that account may see anything.
+ * cache() lets the layout and the page share one check per request.
  */
-export async function requireAdmin() {
+export const requireAdmin = cache(async () => {
   // Per request only: never prerendered or prefetched (Supabase reads the clock).
   await connection();
   // Not connected yet: the login route's layout explains what to do.
@@ -24,4 +26,4 @@ export async function requireAdmin() {
   if (!data) redirect("/admin/login?denied=1");
 
   return { supabase, user };
-}
+});

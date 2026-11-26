@@ -44,5 +44,5 @@ export async function deleteLead(id: string): Promise<Result> {
   const { data, error } = await supabase.from("leads").delete().eq("id", id).select("id");
   if (error || !data?.length) return { error: "Couldn’t delete. Please try again." };
   revalidatePath("/admin", "layout");
-  redirect("/admin");
+  redirect("/admin/enquiries");
 }

@@ -22,7 +22,7 @@ export function LoginForm() {
 
   return (
     <form
-      className="a-form"
+      className="grid gap-4"
       noValidate
       onSubmit={(e) =>
         void handleSubmit(async (values) => {
@@ -34,17 +34,21 @@ export function LoginForm() {
         })(e)
       }
     >
-      <Label htmlFor="email">Email</Label>
-      <Input id="email" type="email" autoComplete="username" {...register("email")} />
-      {errors.email ? <p className="a-error">{errors.email.message}</p> : null}
-      <Label htmlFor="password">Password</Label>
-      <Input id="password" type="password" autoComplete="current-password" {...register("password")} />
-      {errors.password ? <p className="a-error">{errors.password.message}</p> : null}
-      <Button type="submit" disabled={isSubmitting}>
+      <div className="grid gap-2">
+        <Label htmlFor="email">Email</Label>
+        <Input id="email" type="email" autoComplete="username" className="h-10" {...register("email")} />
+        {errors.email ? <p className="text-sm text-destructive">{errors.email.message}</p> : null}
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="password">Password</Label>
+        <Input id="password" type="password" autoComplete="current-password" className="h-10" {...register("password")} />
+        {errors.password ? <p className="text-sm text-destructive">{errors.password.message}</p> : null}
+      </div>
+      <Button type="submit" size="lg" disabled={isSubmitting}>
         {isSubmitting ? "Signing in…" : "Sign in"}
       </Button>
       {error ? (
-        <p className="a-error" role="alert">
+        <p className="text-sm text-destructive" role="alert">
           {error}
         </p>
       ) : null}
