@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin, requireMember } from "@/lib/admin/auth";
 import { ENTITIES, entity, schemaFor, toRow, type EntityName, type Values } from "./entities";
+import { isStage, type Stage } from "./pipeline";
 
 type Result = { error?: string };
 
@@ -59,6 +60,16 @@ export async function deleteRecord(name: EntityName, id: string): Promise<Result
   if (error || !data?.length) {
     return { error: error?.code === "23503" ? explain(error.code, name) : "Couldn’t delete." };
   }
+  revalidatePath("/admin", "layout");
+  return {};
+}
+
+/** Drag a project to another stage on the board. */
+export async function moveProject(id: string, stage: Stage): Promise<Result> {
+  const { supabase } = await requireMember();
+  if (!z.uuid().safeParse(id).success || !isStage(stage)) return { error: "Invalid input." };
+  const { data, error } = await supabase.from("projects").update({ stage }).eq("id", id).select("id");
+  if (error || !data?.length) return { error: "Couldn’t move it." };
   revalidatePath("/admin", "layout");
   return {};
 }

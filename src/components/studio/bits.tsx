@@ -7,6 +7,12 @@ const TONE: Record<string, string> = {
   approved: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-300",
   done: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-300",
   available: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-300",
+  lead: "bg-muted text-foreground",
+  quote: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300",
+  booked: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-300",
+  production: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-300",
+  post: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-300",
+  paid: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-300",
   tentative: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300",
   planning: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300",
   in_review: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300",
@@ -34,8 +40,8 @@ export function Empty({ children }: { children: ReactNode }) {
 export function SetupNotice() {
   return (
     <p className="m-4 rounded-lg border bg-card p-6 md:m-6">
-      The studio tables aren’t set up yet. Run <code>supabase/003-studio.sql</code> in the Supabase SQL editor,
-      then reload.
+      The studio tables aren’t set up yet. Run <code>supabase/003-studio.sql</code> and then{" "}
+      <code>supabase/005-crm.sql</code> in the Supabase SQL editor, then reload.
     </p>
   );
 }

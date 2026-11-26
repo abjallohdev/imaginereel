@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Mail, Phone } from "lucide-react";
 import { Initials, StatusBadge } from "@/components/admin/lead-bits";
+import { ConvertLead } from "@/components/admin/convert-lead";
 import { LeadEditor } from "@/components/admin/lead-editor";
 import { PageHeader } from "@/components/admin/page-header";
 import { buttonVariants } from "@/components/ui/button";
@@ -93,7 +94,10 @@ async function Detail({ params }: { params: Params }) {
             </Card>
           ) : null}
         </div>
-        <LeadEditor key={lead.id} id={lead.id} name={lead.name} initial={{ status: lead.status, notes: lead.notes }} />
+        <div className="grid gap-4">
+          <ConvertLead id={lead.id} clientId={lead.client_id ?? null} />
+          <LeadEditor key={lead.id} id={lead.id} name={lead.name} initial={{ status: lead.status, notes: lead.notes }} />
+        </div>
       </div>
     </>
   );

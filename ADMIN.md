@@ -128,6 +128,24 @@ screen, services, process, space hire, contact details and each section's backgr
 
 Not editable here: the menu labels, the wordmark and logo, and the legal pages.
 
+## Clients, pipeline and activity log
+
+Run all of `supabase/005-crm.sql` once. **Do this before using the updated dashboard:** until then,
+saving bookings and projects fails. Existing projects are carried across (planning → lead, active →
+production, on hold → booked and on hold, completed → delivered, cancelled → lost), and typed client
+names become client records.
+
+- **Clients:** contacts and how each found you. Win rate = projects booked or beyond, out of those
+  booked-or-beyond plus lost. Link a booking to a client record to see it on their page.
+- **From an enquiry:** open it and choose *Add client and project*. An existing client with the same
+  email is reused.
+- **Pipeline:** Lead → Quote → Booked → Production → Post → Delivered → Paid, or Lost. Drag cards on
+  the board, or use a card's menu. "Paid" is set by you; it is not derived from payments.
+- **Activity log** (admins): the database records additions, changes and deletions itself, and no one
+  can edit entries from the dashboard. Contact details, notes and enquiry names are not copied into
+  it; client, project and other record names are, and remain after deletion. Changes made by hand in
+  Supabase show as "Website or database". It starts from when you run the script.
+
 ## Good to know
 
 - A free Supabase project pauses after a period of inactivity. While paused, sign-ups fail and

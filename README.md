@@ -45,7 +45,7 @@ npm run dev
 | `src/app/(site)/page.tsx` | Page composition (one component per chapter) |
 | `src/app/api/lead/route.ts` | Lead intake: zod validation, honeypot, saves to Supabase, email alert |
 | `src/app/admin/`, `src/lib/admin/` | Password-protected enquiries dashboard |
-| `src/lib/studio/`, `src/components/studio/` | Bookings, projects, scheduling and finance |
+| `src/lib/studio/`, `src/components/studio/` | Clients, bookings, projects, scheduling and finance |
 | `supabase/*.sql` | Tables and row-level security, run in order |
 | `src/lib/motion/engine.ts` | GSAP editorial engine: smooth scroll, scrubbed/mirrored reveals, hero entrance, preloader, wheel/key/touch chapter snapping, deep links |
 | `src/lib/motion/tuning.ts` | Every hand-tuned timing constant |

@@ -9,7 +9,7 @@ export type ProjectListRow = {
   name: string;
   client: string;
   status: string;
-  /** Active work sorts first. */
+  /** Position in the pipeline. */
   rank: number;
   done: number;
   tasks: number;
@@ -75,7 +75,7 @@ const columns = column.columns([
   }),
   column.accessor("rank", {
     id: "status",
-    header: "Status",
+    header: "Stage",
     sortFn: "basic",
     meta: { className: "text-right" },
     cell: (c) => <Tag value={c.row.original.status} />,

@@ -1,8 +1,11 @@
 import { Suspense } from "react";
 import { Plus } from "lucide-react";
+import { LinkTabs } from "@/components/admin/link-tabs";
 import { PageHeader } from "@/components/admin/page-header";
 import { ProjectsTable } from "@/components/admin/tables/projects-table";
 import { SetupNotice } from "@/components/studio/bits";
+import { Board } from "@/components/studio/board";
+import { ProjectCalendar, type Milestone } from "@/components/studio/project-calendar";
 import { RecordDialog } from "@/components/studio/record-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,33 +13,77 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireMember } from "@/lib/admin/auth";
 import { readAll } from "@/lib/studio/data";
 import { dayMonth, isoDay } from "@/lib/studio/dates";
-import type { Deliverable, Project, Task } from "@/lib/studio/types";
+import { stageRank } from "@/lib/studio/pipeline";
+import type { Client, Deliverable, Project, Task } from "@/lib/studio/types";
+
+const VIEWS = ["board", "list", "calendar"] as const;
+type Search = Promise<{ view?: string; month?: string }>;
 
 const finished = (d: Deliverable) => d.status === "delivered" || d.status === "approved";
 
-async function Projects() {
+async function Projects({ searchParams }: { searchParams: Search }) {
   const { supabase } = await requireMember();
-  const [projects, deliverables, tasks] = await Promise.all([
+  const params = await searchParams;
+  const view = VIEWS.find((v) => v === params.view) ?? "board";
+
+  const [projects, deliverables, tasks, clients] = await Promise.all([
     readAll<Project>(supabase, "projects", "name"),
     readAll<Deliverable>(supabase, "deliverables", "created_at"),
     readAll<Task>(supabase, "tasks", "created_at"),
+    readAll<Client>(supabase, "clients", "name"),
   ]);
-  if (projects.failed) return <SetupNotice />;
+  // No clients table means 005-crm.sql hasn't been run, and stages don't exist yet.
+  if (projects.failed || clients.failed) return <SetupNotice />;
 
   const today = isoDay(new Date());
-  const rank = { active: 0, planning: 1, on_hold: 2, completed: 3, cancelled: 4 };
-  // Soonest deadline first within each status.
-  const rows = [...projects.rows]
-    .sort((a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"))
-    .map((p) => {
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? "") ? params.month! : today.slice(0, 7);
+  const clientName = new Map(clients.rows.map((c) => [c.id, c.name]));
+  const nameOf = (p: Project) => (p.client_id ? (clientName.get(p.client_id) ?? "") : "");
+  const options = { client_id: clients.rows.map((c) => ({ value: c.id, label: c.name })) };
+  // Once the work is handed over or the job is lost, a past date is no longer "late".
+  const open = (p: Project) => !["delivered", "paid", "lost"].includes(p.stage);
+  // Soonest deadline first.
+  const sorted = [...projects.rows].sort((a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"));
+
+  let body: React.ReactNode;
+  if (view === "board") {
+    body = (
+      <Board
+        cards={sorted.map((p) => ({
+          id: p.id,
+          name: p.name,
+          client: nameOf(p),
+          stage: p.stage,
+          onHold: p.on_hold,
+          due: p.due_date ? dayMonth(p.due_date) : null,
+          late: Boolean(p.due_date && p.due_date < today && open(p)),
+        }))}
+      />
+    );
+  } else if (view === "calendar") {
+    const live = projects.rows.filter((p) => p.stage !== "lost");
+    const byId = new Map(live.map((p) => [p.id, p]));
+    const milestones: Milestone[] = [
+      ...live.flatMap((p) => (p.start_date ? [{ date: p.start_date, label: p.name, projectId: p.id, kind: "start" as const }] : [])),
+      ...live.flatMap((p) => (p.due_date ? [{ date: p.due_date, label: p.name, projectId: p.id, kind: "due" as const }] : [])),
+      ...deliverables.rows.flatMap((d) => {
+        const project = byId.get(d.project_id);
+        return project && d.due_date
+          ? [{ date: d.due_date, label: `${d.title} · ${project.name}`, projectId: project.id, kind: "deliverable" as const }]
+          : [];
+      }),
+    ];
+    body = <ProjectCalendar month={month} today={today} milestones={milestones} />;
+  } else {
+    const rows = sorted.map((p) => {
       const mine = tasks.rows.filter((t) => t.project_id === p.id);
       const owed = deliverables.rows.filter((d) => d.project_id === p.id);
       return {
         id: p.id,
         name: p.name,
-        client: p.client_name ?? "",
-        status: p.status,
-        rank: rank[p.status],
+        client: nameOf(p),
+        status: p.stage,
+        rank: stageRank(p.stage),
         done: mine.filter((t) => t.status === "done").length,
         tasks: mine.length,
         sent: owed.filter(finished).length,
@@ -46,35 +93,48 @@ async function Projects() {
         dueLabel: p.due_date ? dayMonth(p.due_date) : "—",
       };
     });
+    body = (
+      <Card>
+        <CardContent>
+          <ProjectsTable rows={rows} />
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <>
       <PageHeader
         crumbs={[{ label: "Projects" }]}
         title="Projects"
-        description="Progress, deadlines and what is owed to clients."
+        description="Every job, from first enquiry to payment."
         actions={
-          <RecordDialog name="project" trigger={<Button />}>
+          <RecordDialog name="project" options={options} trigger={<Button />}>
             <Plus />
             New project
           </RecordDialog>
         }
       />
-      <div className="p-4 md:p-6">
-        <Card>
-          <CardContent>
-            <ProjectsTable rows={rows} />
-          </CardContent>
-        </Card>
+      <div className="grid min-w-0 gap-4 p-4 md:p-6">
+        <LinkTabs
+          label="View"
+          value={view}
+          items={[
+            { value: "board", label: "Board", href: "/admin/projects" },
+            { value: "list", label: "List", href: "/admin/projects?view=list" },
+            { value: "calendar", label: "Calendar", href: "/admin/projects?view=calendar" },
+          ]}
+        />
+        {body}
       </div>
     </>
   );
 }
 
-export default function ProjectsPage() {
+export default function ProjectsPage({ searchParams }: { searchParams: Search }) {
   return (
     <Suspense fallback={<Skeleton className="m-6 h-96" />}>
-      <Projects />
+      <Projects searchParams={searchParams} />
     </Suspense>
   );
 }

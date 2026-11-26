@@ -10,6 +10,21 @@ import { memberSchema, passwordSchema, ROLES, type MemberValues, type PasswordVa
 
 type Result = { error?: string; password?: string };
 
+/** Account changes use the server key, which the database triggers can't attribute: note who did it. */
+async function record(
+  actor: { id: string; email?: string },
+  action: string,
+  id: string,
+  label: string,
+) {
+  const { error } = await teamClient()
+    .from("activity_log")
+    .insert({ actor_id: actor.id, actor_email: actor.email, action, area: "staff", record_id: id, label });
+  if (error) console.error("[activity] not recorded:", error.message);
+}
+
+const emailOf = async (id: string) => (await teamClient().auth.admin.getUserById(id)).data.user?.email ?? "";
+
 /**
  * You can't change or remove your own account here, so the admin doing the work always remains:
  * the studio can never be left without one.
@@ -21,11 +36,11 @@ async function otherMember(id: string) {
   const supabase = teamClient();
   // Only accounts that belong to the dashboard can be touched.
   const { data } = await supabase.from("admins").select("user_id").eq("user_id", id).maybeSingle();
-  return data ? { supabase } : { error: "That person isn’t on the team." };
+  return data ? { supabase, actor: user } : { error: "That person isn’t on the team." };
 }
 
 export async function addMember(values: MemberValues): Promise<Result> {
-  await requireAdmin();
+  const { user: actor } = await requireAdmin();
   const parsed = memberSchema.safeParse(values);
   if (!parsed.success) return { error: "Please check the highlighted fields." };
   const { name, email, role } = parsed.data;
@@ -52,6 +67,7 @@ export async function addMember(values: MemberValues): Promise<Result> {
     await supabase.auth.admin.deleteUser(data.user.id);
     return { error: "Couldn’t set their role, so no account was created." };
   }
+  await record(actor, "added", data.user.id, `${email} as ${role}`);
   revalidatePath("/admin/team");
   return { password };
 }
@@ -63,6 +79,7 @@ export async function changeRole(id: string, role: (typeof ROLES)[number]): Prom
 
   const { error } = await target.supabase.from("admins").update({ role }).eq("user_id", id);
   if (error) return { error: "Couldn’t change the role." };
+  await record(target.actor, "role changed", id, `${await emailOf(id)} to ${role}`);
   revalidatePath("/admin/team");
   return {};
 }
@@ -74,6 +91,7 @@ export async function resetPassword(id: string): Promise<Result> {
   const password = temporaryPassword();
   const { error } = await target.supabase.auth.admin.updateUserById(id, { password });
   if (error) return { error: "Couldn’t reset the password." };
+  await record(target.actor, "password reset", id, await emailOf(id));
   return { password };
 }
 
@@ -82,8 +100,10 @@ export async function removeMember(id: string): Promise<Result> {
   if (!target.supabase) return { error: target.error };
 
   // Deleting the account removes its access row too; every request checks that row.
+  const email = await emailOf(id);
   const { error } = await target.supabase.auth.admin.deleteUser(id);
   if (error) return { error: "Couldn’t remove them." };
+  await record(target.actor, "removed", id, email);
   revalidatePath("/admin/team");
   return {};
 }

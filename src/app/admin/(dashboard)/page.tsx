@@ -72,7 +72,7 @@ async function Today() {
   const todays = live.filter((b) => onDay(b.starts_at, b.ends_at, start));
   const later = live.filter((b) => !todays.includes(b));
   const onToday = allocations.rows.filter((a) => onDay(a.starts_at, a.ends_at, start));
-  const active = (projectId: string) => projectById.get(projectId)?.status !== "cancelled";
+  const active = (projectId: string) => projectById.get(projectId)?.stage !== "lost";
   const due = deliverables.rows.filter((d) => d.status !== "delivered" && d.status !== "approved" && active(d.project_id));
   const todo = tasks.rows.filter((t) => t.status !== "done" && active(t.project_id));
   const owed = unpaid(finance.rows);

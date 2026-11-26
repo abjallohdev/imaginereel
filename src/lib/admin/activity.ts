@@ -1,0 +1,59 @@
+/** Turns raw log rows into sentences. */
+
+export const AREAS = [
+  { value: "", label: "Everything" },
+  { value: "projects", label: "Projects" },
+  { value: "clients", label: "Clients" },
+  { value: "bookings", label: "Bookings" },
+  { value: "finance_entries", label: "Money" },
+  { value: "leads", label: "Enquiries" },
+  { value: "staff", label: "Staff" },
+];
+
+export type ActivityEntry = {
+  id: number;
+  at: string;
+  actor_email: string | null;
+  action: string;
+  area: string;
+  label: string | null;
+  changes: Record<string, unknown>;
+};
+
+const NOUNS: Record<string, string> = {
+  finance_entries: "money entry",
+  leads: "enquiry",
+  site_content: "page content",
+  allocations: "assignment",
+  crew: "crew member",
+  equipment: "equipment",
+  staff: "staff",
+};
+const VERBS: Record<string, string> = { insert: "Added", update: "Changed", delete: "Deleted" };
+
+const words = (value: string) => value.replace(/_id$/, "").replace(/_/g, " ");
+
+export function describe(entry: ActivityEntry) {
+  if (entry.area === "staff") {
+    return `Staff: ${entry.action}`;
+  }
+  const noun = NOUNS[entry.area] ?? entry.area.replace(/s$/, "");
+  return `${VERBS[entry.action] ?? entry.action} ${noun}`;
+}
+
+const show = (value: unknown) => {
+  if (value === null || value === "") return "empty";
+  const text = typeof value === "string" ? value : JSON.stringify(value);
+  // Record ids mean nothing to a reader.
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(text)) return "a record";
+  return text.length > 40 ? `${text.slice(0, 40)}…` : text.replace(/_/g, " ");
+};
+
+/** "stage: lead → quote · phone changed" */
+export function detail(changes: Record<string, unknown>) {
+  return Object.entries(changes ?? {})
+    .map(([field, value]) =>
+      Array.isArray(value) ? `${words(field)}: ${show(value[0])} → ${show(value[1])}` : `${words(field)} changed`,
+    )
+    .join(" · ");
+}

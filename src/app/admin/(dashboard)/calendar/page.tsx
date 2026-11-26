@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireMember } from "@/lib/admin/auth";
 import { readAll } from "@/lib/studio/data";
 import { dayName, isoDay, monthGrid, monthName, onDay, parseDay, span } from "@/lib/studio/dates";
-import type { Booking, Project, Room } from "@/lib/studio/types";
+import type { Booking, Client, Project, Room } from "@/lib/studio/types";
 
 type Search = Promise<{ month?: string; day?: string; room?: string }>;
 
@@ -27,13 +27,14 @@ async function Calendar({ searchParams }: { searchParams: Search }) {
   const [year, m] = month.split("-").map(Number);
   const grid = monthGrid(year, m - 1);
 
-  const [rooms, bookings, projects] = await Promise.all([
+  const [rooms, bookings, projects, clients] = await Promise.all([
     readAll<Room>(supabase, "rooms", "name"),
     // Everything that overlaps the weeks on screen.
     readAll<Booking>(supabase, "bookings", "starts_at", (q) =>
       q.lt("starts_at", grid.end.toISOString()).gt("ends_at", grid.start.toISOString()),
     ),
     readAll<Project>(supabase, "projects", "name"),
+    readAll<Client>(supabase, "clients", "name"),
   ]);
   if (rooms.failed || bookings.failed) return <SetupNotice />;
 
@@ -56,6 +57,7 @@ async function Calendar({ searchParams }: { searchParams: Search }) {
   const options = {
     room_id: active.map((r) => ({ value: r.id, label: r.name })),
     project_id: projects.rows.map((p) => ({ value: p.id, label: p.name })),
+    client_id: clients.rows.map((c) => ({ value: c.id, label: c.name })),
   };
   const day = isoDay(selected);
   const preset = { room_id: room?.id ?? active[0]?.id ?? "", starts_at: `${day}T09:00`, ends_at: `${day}T17:00` };

@@ -4,7 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
+  Building2,
   Calendar,
+  History,
   CalendarCog,
   CalendarDays,
   ImageIcon,
@@ -63,6 +65,7 @@ const STUDIO = [
   { label: "Today", href: "/admin", icon: Sun, adminOnly: false },
   { label: "Calendar", href: "/admin/calendar", icon: Calendar, adminOnly: false },
   { label: "Projects", href: "/admin/projects", icon: Clapperboard, adminOnly: false },
+  { label: "Clients", href: "/admin/clients", icon: Building2, adminOnly: false },
   { label: "Crew & equipment", href: "/admin/schedule", icon: Users, adminOnly: false },
   { label: "Finance", href: "/admin/finance", icon: Wallet, adminOnly: true },
 ];
@@ -205,6 +208,16 @@ export function AppSidebar({ email, newCount, isAdmin }: { email: string; newCou
                 >
                   <UserCog />
                   <span>Staff</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip="Activity log"
+                  isActive={pathname === "/admin/activity"}
+                  render={<Link href="/admin/activity" onClick={close} />}
+                >
+                  <History />
+                  <span>Activity log</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

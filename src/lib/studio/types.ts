@@ -1,8 +1,20 @@
 import type { Currency } from "./entities";
+import type { Stage } from "./pipeline";
 
 export type Room = { id: string; name: string; active: boolean; notes: string | null };
+export type Client = {
+  id: string;
+  created_at: string;
+  name: string;
+  contact_person: string | null;
+  email: string | null;
+  phone: string | null;
+  source: string;
+  notes: string | null;
+};
 export type Booking = {
   id: string;
+  client_id: string | null;
   room_id: string;
   client_name: string;
   client_phone: string | null;
@@ -17,8 +29,10 @@ export type Booking = {
 export type Project = {
   id: string;
   name: string;
-  client_name: string | null;
-  status: "planning" | "active" | "on_hold" | "completed" | "cancelled";
+  client_id: string | null;
+  service: string | null;
+  stage: Stage;
+  on_hold: boolean;
   start_date: string | null;
   due_date: string | null;
   description: string | null;

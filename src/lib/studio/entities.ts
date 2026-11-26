@@ -3,6 +3,7 @@
  * the browser and again on the server, and which role may touch it.
  */
 import { z } from "zod";
+import { SERVICES, SOURCES, STAGES } from "./pipeline";
 
 export type Option = { value: string; label: string };
 
@@ -63,6 +64,18 @@ export const ENTITIES = {
       notes,
     ],
   },
+  client: {
+    label: "client",
+    table: "clients",
+    fields: [
+      { name: "name", label: "Client or company", type: "text", required: true, max: 120 },
+      { name: "contact_person", label: "Contact person", type: "text", max: 120, half: true },
+      { name: "source", label: "How they found you", type: "select", options: SOURCES, initial: "other", required: true, half: true },
+      { name: "phone", label: "Phone", type: "tel", max: 32, half: true },
+      { name: "email", label: "Email", type: "email", max: 200, half: true },
+      notes,
+    ],
+  },
   booking: {
     label: "booking",
     table: "bookings",
@@ -75,6 +88,7 @@ export const ENTITIES = {
       { name: "starts_at", label: "From (GMT)", type: "datetime", required: true, half: true },
       { name: "ends_at", label: "Until (GMT)", type: "datetime", required: true, half: true },
       { name: "purpose", label: "Purpose", type: "text", max: 120 },
+      { name: "client_id", label: "Client record (optional)", type: "select" },
       { name: "project_id", label: "Project (optional)", type: "select" },
       notes,
     ],
@@ -84,8 +98,10 @@ export const ENTITIES = {
     table: "projects",
     fields: [
       { name: "name", label: "Project name", type: "text", required: true, max: 120 },
-      { name: "client_name", label: "Client", type: "text", max: 120, half: true },
-      { name: "status", label: "Status", type: "select", options: choices("planning", "active", "on_hold", "completed", "cancelled"), initial: "planning", required: true, half: true },
+      { name: "client_id", label: "Client", type: "select" },
+      { name: "service", label: "Service", type: "select", options: [{ value: "", label: "Not set" }, ...SERVICES], half: true },
+      { name: "stage", label: "Stage", type: "select", options: [...STAGES], initial: "lead", required: true, half: true },
+      { name: "on_hold", label: "On hold", type: "select", options: [{ value: "false", label: "No" }, { value: "true", label: "Yes" }], initial: "false", required: true, half: true },
       { name: "start_date", label: "Starts", type: "date", half: true },
       { name: "due_date", label: "Due", type: "date", half: true },
       { name: "description", label: "Brief", type: "textarea", max: 2000 },
@@ -221,7 +237,7 @@ export function toRow(name: EntityName, values: Values) {
       if (v === "") return [f.name, null];
       if (f.type === "datetime") return [f.name, `${v}:00.000Z`];
       if (f.type === "money") return [f.name, Number(v)];
-      if (f.name === "active") return [f.name, v === "true"];
+      if (f.name === "active" || f.name === "on_hold") return [f.name, v === "true"];
       return [f.name, v];
     }),
   );
