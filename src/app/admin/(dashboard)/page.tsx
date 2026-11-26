@@ -7,10 +7,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMember } from "@/lib/admin/auth";
+import { standing, type Doc } from "@/lib/billing/types";
 import { readAll } from "@/lib/studio/data";
 import { addDays, dayName, isoDay, onDay, parseDay, span } from "@/lib/studio/dates";
+import { reminders } from "@/lib/studio/gear";
+import { legalReminders, type Agreement } from "@/lib/studio/legal";
 import { money, unpaid } from "@/lib/studio/money";
-import type { Allocation, Booking, Crew, Deliverable, Equipment, FinanceEntry, Project, Room, Task } from "@/lib/studio/types";
+import type { Allocation, Booking, Crew, Deliverable, Equipment, FinanceEntry, Loan, Project, Room, Task } from "@/lib/studio/types";
 
 /** One line in a list: what, a detail, and something on the right. */
 function Row({ href, title, detail, late, aside }: { href: string; title: string; detail: ReactNode; late?: boolean; aside?: ReactNode }) {
@@ -51,7 +54,7 @@ async function Today() {
   const upcoming = <T,>(table: string) =>
     readAll<T>(supabase, table, "starts_at", (q) => q.lt("starts_at", weekEnd.toISOString()).gt("ends_at", start.toISOString()));
 
-  const [bookings, allocations, rooms, crew, kit, projects, deliverables, tasks, finance, fresh] = await Promise.all([
+  const [bookings, allocations, rooms, crew, kit, projects, deliverables, tasks, finance, fresh, invoices, loans, paperwork] = await Promise.all([
     upcoming<Booking>("bookings"),
     upcoming<Allocation>("allocations"),
     readAll<Room>(supabase, "rooms", "name"),
@@ -63,6 +66,12 @@ async function Today() {
     // Money and enquiries are only asked for on behalf of admins.
     isAdmin ? readAll<FinanceEntry>(supabase, "finance_entries", "entry_date") : { rows: [] as FinanceEntry[], failed: false },
     isAdmin ? supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "new") : { count: 0 },
+    isAdmin
+      ? readAll<Doc>(supabase, "documents", "due_date", (q) => q.eq("kind", "invoice").eq("status", "sent").lt("due_date", today))
+      : { rows: [] as Doc[], failed: false },
+    readAll<Loan>(supabase, "equipment_loans", "out_at", (q) => q.is("returned_at", null)),
+    // Row-level security gives staff only releases, permits and licences.
+    readAll<Agreement>(supabase, "agreements", "title"),
   ]);
   if (bookings.failed || rooms.failed) return <SetupNotice />;
 
@@ -72,10 +81,11 @@ async function Today() {
   const todays = live.filter((b) => onDay(b.starts_at, b.ends_at, start));
   const later = live.filter((b) => !todays.includes(b));
   const onToday = allocations.rows.filter((a) => onDay(a.starts_at, a.ends_at, start));
-  const active = (projectId: string) => projectById.get(projectId)?.status !== "cancelled";
+  const active = (projectId: string) => projectById.get(projectId)?.stage !== "lost";
   const due = deliverables.rows.filter((d) => d.status !== "delivered" && d.status !== "approved" && active(d.project_id));
   const todo = tasks.rows.filter((t) => t.status !== "done" && active(t.project_id));
   const owed = unpaid(finance.rows);
+  const overdue = invoices.rows.map((doc) => ({ doc, ...standing(doc, finance.rows, today) })).filter((i) => i.balance > 0);
   const free = rooms.rows.filter((r) => r.active && !todays.some((b) => b.room_id === r.id)).length;
 
   // A job is a project, or a booking with no project (which may be older than this week).
@@ -148,6 +158,16 @@ async function Today() {
               />
             ))}
           </Panel>
+          <Panel title="Equipment reminders" note="Late returns, servicing, insurance and hire dates" empty="Nothing to chase.">
+            {reminders(kit.rows, loans.rows, new Date()).map((r) => (
+              <Row key={`${r.itemId}-${r.detail}`} href={`/admin/equipment/${r.itemId}`} title={r.title} late={r.late} detail={r.detail} />
+            ))}
+          </Panel>
+          <Panel title="Contracts & releases" note="Expiring, expired, or unsigned on work underway" empty="Nothing to chase.">
+            {legalReminders(paperwork.rows, projects.rows, today).map((r) => (
+              <Row key={r.id} href="/admin/legal" title={r.title} late={r.late} detail={r.detail} />
+            ))}
+          </Panel>
           <Panel title="Client deliverables" note="Overdue or due within a week" empty="Nothing due.">
             {due.map((d) => (
               <Row
@@ -172,6 +192,20 @@ async function Today() {
               />
             ))}
           </Panel>
+          {isAdmin ? (
+            <Panel title="Overdue invoices" note="Past their due date and not fully paid" empty="Nothing overdue.">
+              {overdue.map(({ doc, balance }) => (
+                <Row
+                  key={doc.id}
+                  href={`/admin/billing/${doc.id}`}
+                  title={`${doc.number} · ${doc.billed_to?.name ?? ""}`}
+                  late
+                  detail={`Was due ${dayName(doc.due_date)}`}
+                  aside={<span className="font-medium tabular-nums">{money(balance, doc.currency)}</span>}
+                />
+              ))}
+            </Panel>
+          ) : null}
           {isAdmin ? (
             <Panel title="Unpaid balances" note="Agreed fees not yet fully received" empty="Nothing outstanding.">
               {owed.map((o) => {

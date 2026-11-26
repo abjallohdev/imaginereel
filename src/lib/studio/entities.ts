@@ -3,6 +3,8 @@
  * the browser and again on the server, and which role may touch it.
  */
 import { z } from "zod";
+import { AGREEMENT_STATUSES, AGREEMENT_TYPES } from "./legal";
+import { SERVICES, SOURCES, STAGES } from "./pipeline";
 
 export type Option = { value: string; label: string };
 
@@ -21,9 +23,10 @@ export type Field = {
 type Entity = {
   label: string;
   table: string;
-  /** Only admins may create or edit. Staff otherwise can; only admins ever delete these. */
+  /** Only admins may create or edit. Staff otherwise can; only admins delete, unless below. */
   adminOnly?: boolean;
-  /** Staff may delete these too (small, easily re-made rows are still admin-only). */
+  /** Staff may delete these too: quick to get wrong, nothing depends on them. */
+  membersMayDelete?: boolean;
   fields: Field[];
 };
 
@@ -63,6 +66,36 @@ export const ENTITIES = {
       notes,
     ],
   },
+  agreement: {
+    label: "document",
+    table: "agreements",
+    fields: [
+      { name: "type", label: "Type", type: "select", options: AGREEMENT_TYPES, initial: "talent_release", required: true, half: true },
+      { name: "status", label: "Status", type: "select", options: AGREEMENT_STATUSES, initial: "needed", required: true, half: true },
+      { name: "title", label: "Title", type: "text", required: true, max: 160 },
+      { name: "party", label: "Who it is with", type: "text", max: 160 },
+      { name: "project_id", label: "Project (optional)", type: "select" },
+      { name: "client_id", label: "Client (optional)", type: "select", half: true },
+      { name: "crew_id", label: "Crew member (optional)", type: "select", half: true },
+      { name: "signed_on", label: "Signed on", type: "date", half: true },
+      { name: "reference", label: "Reference number", type: "text", max: 80, half: true },
+      { name: "starts_on", label: "Valid from", type: "date", half: true },
+      { name: "expires_on", label: "Expires", type: "date", half: true },
+      notes,
+    ],
+  },
+  client: {
+    label: "client",
+    table: "clients",
+    fields: [
+      { name: "name", label: "Client or company", type: "text", required: true, max: 120 },
+      { name: "contact_person", label: "Contact person", type: "text", max: 120, half: true },
+      { name: "source", label: "How they found you", type: "select", options: SOURCES, initial: "other", required: true, half: true },
+      { name: "phone", label: "Phone", type: "tel", max: 32, half: true },
+      { name: "email", label: "Email", type: "email", max: 200, half: true },
+      notes,
+    ],
+  },
   booking: {
     label: "booking",
     table: "bookings",
@@ -75,6 +108,7 @@ export const ENTITIES = {
       { name: "starts_at", label: "From (GMT)", type: "datetime", required: true, half: true },
       { name: "ends_at", label: "Until (GMT)", type: "datetime", required: true, half: true },
       { name: "purpose", label: "Purpose", type: "text", max: 120 },
+      { name: "client_id", label: "Client record (optional)", type: "select" },
       { name: "project_id", label: "Project (optional)", type: "select" },
       notes,
     ],
@@ -84,8 +118,10 @@ export const ENTITIES = {
     table: "projects",
     fields: [
       { name: "name", label: "Project name", type: "text", required: true, max: 120 },
-      { name: "client_name", label: "Client", type: "text", max: 120, half: true },
-      { name: "status", label: "Status", type: "select", options: choices("planning", "active", "on_hold", "completed", "cancelled"), initial: "planning", required: true, half: true },
+      { name: "client_id", label: "Client", type: "select" },
+      { name: "service", label: "Service", type: "select", options: [{ value: "", label: "Not set" }, ...SERVICES], half: true },
+      { name: "stage", label: "Stage", type: "select", options: [...STAGES], initial: "lead", required: true, half: true },
+      { name: "on_hold", label: "On hold", type: "select", options: [{ value: "false", label: "No" }, { value: "true", label: "Yes" }], initial: "false", required: true, half: true },
       { name: "start_date", label: "Starts", type: "date", half: true },
       { name: "due_date", label: "Due", type: "date", half: true },
       { name: "description", label: "Brief", type: "textarea", max: 2000 },
@@ -133,7 +169,53 @@ export const ENTITIES = {
       { name: "category", label: "Category", type: "text", max: 60, half: true },
       { name: "serial", label: "Serial or tag", type: "text", max: 80, half: true },
       { name: "condition", label: "Condition", type: "select", options: choices("available", "maintenance", "retired"), initial: "available", required: true },
+      { name: "insurer", label: "Insurer", type: "text", max: 80, half: true },
+      { name: "policy_number", label: "Policy number", type: "text", max: 80, half: true },
+      { name: "insured_until", label: "Insured until", type: "date", half: true },
+      { name: "next_service_on", label: "Next service due", type: "date", half: true },
+      { name: "hired_from", label: "Hired from (if not yours)", type: "text", max: 120, half: true },
+      { name: "hire_ends_on", label: "Hire ends", type: "date", half: true },
       notes,
+    ],
+  },
+  loan: {
+    label: "check-out",
+    table: "equipment_loans",
+    fields: [
+      { name: "equipment_id", label: "Item", type: "select", required: true },
+      { name: "crew_id", label: "Crew member", type: "select", half: true },
+      { name: "holder", label: "Or someone else", type: "text", max: 120, half: true },
+      { name: "kind", label: "Type", type: "select", options: [{ value: "checkout", label: "Studio use" }, { value: "rental", label: "Rented out" }], initial: "checkout", required: true },
+      { name: "out_at", label: "Out from (GMT)", type: "datetime", required: true, half: true },
+      { name: "due_at", label: "Due back (GMT)", type: "datetime", required: true, half: true },
+      { name: "project_id", label: "Project (optional)", type: "select" },
+      { name: "note", label: "Note", type: "text", max: 200 },
+    ],
+  },
+  maintenance: {
+    label: "maintenance job",
+    table: "maintenance",
+    fields: [
+      { name: "equipment_id", label: "Item", type: "select", required: true },
+      { name: "kind", label: "Type", type: "select", options: choices("repair", "service", "inspection"), initial: "repair", required: true, half: true },
+      { name: "serviced_by", label: "Who is doing it", type: "text", max: 120, half: true },
+      { name: "description", label: "What needs doing", type: "textarea", required: true, max: 500 },
+      { name: "started_on", label: "Started", type: "date", required: true, half: true },
+      { name: "expected_back", label: "Expected back", type: "date", half: true },
+      { name: "finished_on", label: "Finished (leave empty while open)", type: "date", half: true },
+      { name: "next_due", label: "Next service after this", type: "date", half: true },
+    ],
+  },
+  timeoff: {
+    label: "time off",
+    table: "crew_time_off",
+    membersMayDelete: true,
+    fields: [
+      { name: "crew_id", label: "Crew member", type: "select", required: true },
+      { name: "starts_on", label: "From", type: "date", required: true, half: true },
+      { name: "ends_on", label: "To (inclusive)", type: "date", required: true, half: true },
+      { name: "reason", label: "Reason", type: "select", options: choices("unavailable", "leave", "sick", "other_job"), initial: "unavailable", required: true },
+      { name: "note", label: "Note", type: "text", max: 200 },
     ],
   },
   allocation: {
@@ -159,6 +241,7 @@ export const ENTITIES = {
       { name: "entry_date", label: "Date", type: "date", required: true, half: true },
       { name: "category", label: "Category", type: "text", max: 60, half: true },
       { name: "description", label: "Description", type: "text", max: 200 },
+      { name: "method", label: "Paid by", type: "text", max: 40 },
       { name: "project_id", label: "Project (optional)", type: "select" },
       { name: "booking_id", label: "Booking (optional)", type: "select" },
     ],
@@ -207,6 +290,15 @@ export function schemaFor(name: EntityName) {
     const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
     if (v.starts_at && v.ends_at && v.ends_at <= v.starts_at) issue("ends_at", "Must be after the start");
     if (v.start_date && v.due_date && v.due_date < v.start_date) issue("due_date", "Must not be before the start");
+    if (v.starts_on && v.ends_on && v.ends_on < v.starts_on) issue("ends_on", "Must not be before the start");
+    if (v.out_at && v.due_at && v.due_at <= v.out_at) issue("due_at", "Must be after it goes out");
+    if (v.started_on && v.finished_on && v.finished_on < v.started_on) issue("finished_on", "Before it started");
+    if (v.started_on && v.expected_back && v.expected_back < v.started_on) issue("expected_back", "Before it started");
+    if (name === "agreement" && v.status === "signed" && !v.signed_on) issue("signed_on", "When was it signed?");
+    if (v.starts_on && v.expires_on && v.expires_on < v.starts_on) issue("expires_on", "Before it starts");
+    if (name === "loan" && Boolean(v.crew_id) === Boolean(v.holder)) {
+      issue("holder", "Choose a crew member or type a name, not both");
+    }
     if (name === "allocation" && Boolean(v.crew_id) === Boolean(v.equipment_id)) {
       issue("equipment_id", "Choose a crew member or a piece of equipment, not both");
     }
@@ -221,7 +313,7 @@ export function toRow(name: EntityName, values: Values) {
       if (v === "") return [f.name, null];
       if (f.type === "datetime") return [f.name, `${v}:00.000Z`];
       if (f.type === "money") return [f.name, Number(v)];
-      if (f.name === "active") return [f.name, v === "true"];
+      if (f.name === "active" || f.name === "on_hold") return [f.name, v === "true"];
       return [f.name, v];
     }),
   );

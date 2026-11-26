@@ -26,6 +26,7 @@ export type Lead = {
   referrer: string;
   status: Status;
   notes: string;
+  client_id?: string | null;
 };
 
 export type Filters = { q: string; status: Status | ""; intent: Intent | "" };

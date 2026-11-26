@@ -128,6 +128,79 @@ screen, services, process, space hire, contact details and each section's backgr
 
 Not editable here: the menu labels, the wordmark and logo, and the legal pages.
 
+## Clients, pipeline and activity log
+
+Run all of `supabase/005-crm.sql` once. **Do this before using the updated dashboard:** until then,
+saving bookings and projects fails. Existing projects are carried across (planning → lead, active →
+production, on hold → booked and on hold, completed → delivered, cancelled → lost), and typed client
+names become client records.
+
+- **Clients:** contacts and how each found you. Win rate = projects booked or beyond, out of those
+  booked-or-beyond plus lost. Link a booking to a client record to see it on their page.
+- **From an enquiry:** open it and choose *Add client and project*. An existing client with the same
+  email is reused.
+- **Pipeline:** Lead → Quote → Booked → Production → Post → Delivered → Paid, or Lost. Drag cards on
+  the board, or use a card's menu. "Paid" is set by you; it is not derived from payments.
+- **Activity log** (admins): the database records additions, changes and deletions itself, and no one
+  can edit entries from the dashboard. Contact details, notes and enquiry names are not copied into
+  it; client, project and other record names are, and remain after deletion. Changes made by hand in
+  Supabase show as "Website or database". It starts from when you run the script.
+
+## Quotes, invoices, receipts and payouts
+
+Run all of `supabase/006-billing.sql` once. Everything here is for admins only.
+
+First fill in **Quotes & invoices → Billing details**: name, address, how to pay, terms and any tax.
+
+- **Quote → invoice:** write a quote, *Issue* it (it gets a number), mark it accepted, then *Create
+  invoice*. You can also invoice directly.
+- **Issued documents can't be edited.** A wrong invoice is voided and a new one written. One with
+  payments must have them removed first (in Finance) before it can be voided.
+- Issuing an invoice records the **agreed fee** in Finance. Don't also type that fee in by hand.
+- **Payments** are recorded on the invoice; each gets a numbered receipt. Overpayment is refused.
+- **Print / PDF** opens a clean page: use your browser's *Save as PDF*. *Email* and *Remind* open
+  your own mail app with the message written; attach the PDF yourself. Nothing is sent automatically.
+- **Expense receipts:** in Finance, attach a photo or PDF to an expense. They are stored privately.
+- **Crew payouts:** set each person's day or hour rate, then turn finished assignments into payouts
+  (*From schedule*). *Pay* records the expense in Finance; *Mark unpaid* removes it. A day rate
+  counts each calendar day an assignment touches.
+
+This is not accounting software. It does not file tax, run payroll deductions or move money. Ask
+your accountant what your invoices and receipts must show, and keep your own backups.
+
+## Equipment and crew availability
+
+Run all of `supabase/007-equipment.sql` once. **Do this before using the updated dashboard.**
+
+- **Equipment:** admins add items, with insurer, policy and expiry, service date and, for kit you rent
+  in, who from and until when. Staff can check items out and back in and log maintenance.
+- **Check out** to a crew member or a typed name (use *Rented out* for clients). An item has one
+  holder at a time. **Check in** can note damage and open a repair in the same step.
+- **Maintenance:** an open job marks the item "in repair" and blocks check-out; finishing it frees the
+  item. *Record cost* (admins) adds the expense to Finance.
+- **Time off** (Crew schedule): days someone can't work. They can't be assigned then, and time off
+  can't be added over existing work. **Availability** shows two weeks at a glance.
+- **Reminders** appear on Today: late returns, service due within 14 days, insurance ending within 30
+  and hire ending within 7. They are not emailed.
+
+Check-outs are separate from schedule assignments: assigning a camera to a shoot doesn't check it out.
+
+## Contracts, releases and licences
+
+Run all of `supabase/008-legal.sql` once.
+
+- **Contracts & releases** records each document, who it is with, its status (needed → drafted →
+  sent → signed), validity dates and a signed copy (PDF or photo, stored privately).
+- List what a job needs as **Needed** on its project page; it stays flagged until signed.
+- **Staff** see and manage talent releases, location releases and permits, and music licences. Client
+  and crew contracts, NDAs, insurance and other documents are for admins. Only admins delete.
+- **Reminders** on Today: expired, expiring within 30 days, and anything unsigned on a project that
+  is booked or underway. They are not emailed.
+- Replacing a file keeps the old one in Supabase Storage (`agreements`).
+
+This keeps track of paperwork. It does not write contracts, collect signatures or tell you what the
+law requires: have a lawyer provide your templates and say how long to keep them.
+
 ## Good to know
 
 - A free Supabase project pauses after a period of inactivity. While paused, sign-ups fail and

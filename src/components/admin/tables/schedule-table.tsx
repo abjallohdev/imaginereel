@@ -17,6 +17,8 @@ export type ResourceRow = {
   state: string | null;
   bookable: boolean;
   items: (Allocation & { label: string })[];
+  /** Days off, as [first, last] YYYY-MM-DD. */
+  off: [string, string][];
 };
 
 type Props = {
@@ -90,7 +92,9 @@ export function ScheduleTable({ kind, rows, weekStart, today, options, isAdmin, 
                     <span className="truncate opacity-80">{a.label}</span>
                   </RecordDialog>
                 ))}
-              {r.bookable ? (
+              {r.off.some(([from, to]) => from <= day && to >= day) ? (
+                <span className="rounded-md bg-rose-100 p-1.5 text-center font-medium text-rose-900 dark:bg-rose-400/20 dark:text-rose-300">Off</span>
+              ) : r.bookable ? (
                 <RecordDialog
                   name="allocation"
                   preset={{ starts_at: `${day}T09:00`, ends_at: `${day}T17:00`, [field]: r.id }}

@@ -1,11 +1,13 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ExternalLink, Pencil, Plus } from "lucide-react";
 import { z } from "zod";
 import { PageHeader } from "@/components/admin/page-header";
 import { Empty, Tag, words } from "@/components/studio/bits";
+import { PaperworkCard } from "@/components/studio/paperwork-card";
 import { RecordDialog } from "@/components/studio/record-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMember } from "@/lib/admin/auth";
@@ -13,7 +15,10 @@ import { readAll } from "@/lib/studio/data";
 import { dayMonth, isoDay, span } from "@/lib/studio/dates";
 import { CURRENCIES } from "@/lib/studio/entities";
 import { money, totals } from "@/lib/studio/money";
-import type { Allocation, Booking, Crew, Deliverable, Equipment, FinanceEntry, Project, Room, Task } from "@/lib/studio/types";
+import { stageLabel } from "@/lib/studio/pipeline";
+import type { Agreement } from "@/lib/studio/legal";
+import { agreementOptions } from "@/lib/studio/legal-data";
+import type { Allocation, Booking, Client, Crew, Deliverable, Equipment, FinanceEntry, Project, Room, Task } from "@/lib/studio/types";
 
 type Params = Promise<{ id: string }>;
 
@@ -28,7 +33,7 @@ async function Detail({ params }: { params: Params }) {
   const project = data as Project;
   const mine = <T,>(table: string, order: string) => readAll<T>(supabase, table, order, (q) => q.eq("project_id", id));
 
-  const [deliverables, tasks, bookings, allocations, rooms, crew, kit, finance] = await Promise.all([
+  const [deliverables, tasks, bookings, allocations, rooms, crew, kit, finance, clients] = await Promise.all([
     mine<Deliverable>("deliverables", "due_date"),
     mine<Task>("tasks", "created_at"),
     mine<Booking>("bookings", "starts_at"),
@@ -38,10 +43,14 @@ async function Detail({ params }: { params: Params }) {
     readAll<Equipment>(supabase, "equipment", "name"),
     // Staff are never sent money, and the database would refuse them anyway.
     isAdmin ? mine<FinanceEntry>("finance_entries", "entry_date") : { rows: [] as FinanceEntry[], failed: false },
+    readAll<Client>(supabase, "clients", "name"),
   ]);
 
   const today = isoDay(new Date());
   const parent = { project_id: id };
+  const [paperwork, lists] = await Promise.all([mine<Agreement>("agreements", "title"), agreementOptions(supabase, role)]);
+  const client = clients.rows.find((c) => c.id === project.client_id);
+  const clientOptions = { client_id: clients.rows.map((c) => ({ value: c.id, label: c.name })) };
   const names = new Map<string, string>([...crew.rows, ...kit.rows, ...rooms.rows].map((r) => [r.id, r.name]));
   const money_ = CURRENCIES.map((currency) => ({ currency, entries: finance.rows.filter((e) => e.currency === currency) })).filter((c) => c.entries.length);
 
@@ -51,15 +60,34 @@ async function Detail({ params }: { params: Params }) {
         crumbs={[{ label: "Projects", href: "/admin/projects" }, { label: project.name }]}
         title={project.name}
         description={[
-          project.client_name,
-          words(project.status),
+          client?.name,
+          stageLabel(project.stage),
+          project.on_hold ? "On hold" : null,
+          project.service ? words(project.service) : null,
           project.due_date ? `Due ${dayMonth(project.due_date)}` : null,
         ].filter(Boolean).join(" · ")}
         actions={
-          <RecordDialog name="project" record={project} canDelete={isAdmin} trigger={<Button variant="outline" />}>
-            <Pencil />
-            Edit project
-          </RecordDialog>
+          <>
+            {client ? (
+              <Link href={`/admin/clients/${client.id}`} className={buttonVariants({ variant: "ghost" })}>
+                View client
+              </Link>
+            ) : null}
+            {isAdmin && client ? (
+              <>
+                <Link href={`/admin/billing/new?kind=quote&project=${id}`} className={buttonVariants({ variant: "outline" })}>
+                  New quote
+                </Link>
+                <Link href={`/admin/billing/new?kind=invoice&project=${id}`} className={buttonVariants({ variant: "outline" })}>
+                  New invoice
+                </Link>
+              </>
+            ) : null}
+            <RecordDialog name="project" record={project} options={clientOptions} canDelete={isAdmin} trigger={<Button variant="outline" />}>
+              <Pencil />
+              Edit project
+            </RecordDialog>
+          </>
         }
       />
       <div className="grid items-start gap-4 p-4 md:p-6 lg:grid-cols-2">
@@ -136,6 +164,10 @@ async function Detail({ params }: { params: Params }) {
             ))}
           </CardContent>
         </Card>
+
+        {paperwork.failed ? null : (
+          <PaperworkCard rows={paperwork.rows} today={today} options={lists.options} preset={{ project_id: id, client_id: project.client_id ?? "" }} />
+        )}
 
         <Card>
           <CardHeader>

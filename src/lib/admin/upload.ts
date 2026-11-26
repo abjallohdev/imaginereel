@@ -32,3 +32,9 @@ export async function storeImage(
 
   return { url: supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl };
 }
+
+/** Paperwork: the same image check, or a real PDF. */
+export function sniffPaper(bytes: Uint8Array) {
+  if (String.fromCharCode(...bytes.subarray(0, 5)) === "%PDF-") return { ext: "pdf", type: "application/pdf" };
+  return sniff(bytes);
+}
