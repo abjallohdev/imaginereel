@@ -17,7 +17,7 @@ async function Sections() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: "Overview", href: "/admin" }, { label: "Pages & images" }]}
+        crumbs={[{ label: "Website", href: "/admin/website" }, { label: "Pages & images" }]}
         title="Pages & images"
         description="The words and pictures on your website, section by section."
         actions={

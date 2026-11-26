@@ -42,7 +42,7 @@ async function Events() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: "Overview", href: "/admin" }, { label: "Events" }]}
+        crumbs={[{ label: "Website", href: "/admin/website" }, { label: "Events" }]}
         title="Events"
         description="What the website promotes, and when the flyer pops up."
         actions={

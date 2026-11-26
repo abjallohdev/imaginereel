@@ -32,9 +32,9 @@ export const requireMember = cache(async () => {
   return { supabase, user, role };
 });
 
-/** Enquiries, events and money: admins only. Staff are sent to the calendar. */
+/** Enquiries, website content, money and accounts: admins only. Staff are sent to Today. */
 export const requireAdmin = cache(async () => {
   const member = await requireMember();
-  if (member.role !== "admin") redirect("/admin/calendar");
+  if (member.role !== "admin") redirect("/admin");
   return member;
 });

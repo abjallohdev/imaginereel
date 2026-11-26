@@ -1,132 +1,203 @@
 import Link from "next/link";
-import { Suspense } from "react";
-import { CalendarDays, Inbox, Sparkles, TrendingUp } from "lucide-react";
-import { Initials, StatusBadge } from "@/components/admin/lead-bits";
+import { Suspense, type ReactNode } from "react";
+import { CalendarDays, Plus } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
+import { Empty, SetupNotice, Tag } from "@/components/studio/bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
-import { formatWhen, INTENT_LABELS } from "@/lib/admin/leads";
-import { overview } from "@/lib/admin/stats";
-import { getCurrentEvent } from "@/lib/current-event";
-import { eventTitle } from "@/lib/events";
+import { requireMember } from "@/lib/admin/auth";
+import { readAll } from "@/lib/studio/data";
+import { addDays, dayName, isoDay, onDay, parseDay, span } from "@/lib/studio/dates";
+import { money, unpaid } from "@/lib/studio/money";
+import type { Allocation, Booking, Crew, Deliverable, Equipment, FinanceEntry, Project, Room, Task } from "@/lib/studio/types";
 
-async function Overview() {
-  const { supabase } = await requireAdmin();
-  const [data, event] = await Promise.all([overview(supabase), getCurrentEvent()]);
+/** One line in a list: what, a detail, and something on the right. */
+function Row({ href, title, detail, late, aside }: { href: string; title: string; detail: ReactNode; late?: boolean; aside?: ReactNode }) {
+  return (
+    <li>
+      <Link href={href} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-muted">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{title}</span>
+          <span className={`block truncate text-xs ${late ? "text-destructive" : "text-muted-foreground"}`}>{detail}</span>
+        </span>
+        {aside}
+      </Link>
+    </li>
+  );
+}
+
+function Panel({ title, note, empty, children }: { title: string; note?: string; empty: string; children: ReactNode[] }) {
+  return (
+    <Card className="min-w-0">
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        {note ? <CardDescription>{note}</CardDescription> : null}
+      </CardHeader>
+      <CardContent>
+        {children.length ? <ul className="divide-y">{children}</ul> : <Empty>{empty}</Empty>}
+      </CardContent>
+    </Card>
+  );
+}
+
+async function Today() {
+  const { supabase, role } = await requireMember();
+  const isAdmin = role === "admin";
+  const today = isoDay(new Date());
+  const start = parseDay(today)!;
+  const weekEnd = addDays(start, 8);
+  const soon = isoDay(addDays(start, 7));
+  const upcoming = <T,>(table: string) =>
+    readAll<T>(supabase, table, "starts_at", (q) => q.lt("starts_at", weekEnd.toISOString()).gt("ends_at", start.toISOString()));
+
+  const [bookings, allocations, rooms, crew, kit, projects, deliverables, tasks, finance, fresh] = await Promise.all([
+    upcoming<Booking>("bookings"),
+    upcoming<Allocation>("allocations"),
+    readAll<Room>(supabase, "rooms", "name"),
+    readAll<Crew>(supabase, "crew", "name"),
+    readAll<Equipment>(supabase, "equipment", "name"),
+    readAll<Project>(supabase, "projects", "name"),
+    readAll<Deliverable>(supabase, "deliverables", "due_date", (q) => q.lte("due_date", soon)),
+    readAll<Task>(supabase, "tasks", "due_date", (q) => q.lte("due_date", soon)),
+    // Money and enquiries are only asked for on behalf of admins.
+    isAdmin ? readAll<FinanceEntry>(supabase, "finance_entries", "entry_date") : { rows: [] as FinanceEntry[], failed: false },
+    isAdmin ? supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "new") : { count: 0 },
+  ]);
+  if (bookings.failed || rooms.failed) return <SetupNotice />;
+
+  const names = new Map<string, string>([...rooms.rows, ...crew.rows, ...kit.rows, ...projects.rows].map((r) => [r.id, r.name]));
+  const projectById = new Map(projects.rows.map((p) => [p.id, p]));
+  const live = bookings.rows.filter((b) => b.status !== "cancelled");
+  const todays = live.filter((b) => onDay(b.starts_at, b.ends_at, start));
+  const later = live.filter((b) => !todays.includes(b));
+  const onToday = allocations.rows.filter((a) => onDay(a.starts_at, a.ends_at, start));
+  const active = (projectId: string) => projectById.get(projectId)?.status !== "cancelled";
+  const due = deliverables.rows.filter((d) => d.status !== "delivered" && d.status !== "approved" && active(d.project_id));
+  const todo = tasks.rows.filter((t) => t.status !== "done" && active(t.project_id));
+  const owed = unpaid(finance.rows);
+  const free = rooms.rows.filter((r) => r.active && !todays.some((b) => b.room_id === r.id)).length;
+
+  // A job is a project, or a booking with no project (which may be older than this week).
+  const unnamed = owed.map((o) => o.jobId).filter((id) => !names.has(id));
+  const older = unnamed.length
+    ? await supabase.from("bookings").select("id,client_name,starts_at").in("id", unnamed.slice(0, 100))
+    : { data: [] as { id: string; client_name: string; starts_at: string }[] };
+  const jobs = new Map((older.data ?? []).map((b) => [b.id, b]));
+
+  const dueLabel = (date: string) => (date < today ? "Overdue" : date === today ? "Due today" : "Due");
+  const bookingRow = (b: Booking, withDay: boolean) => (
+    <Row
+      key={b.id}
+      href={`/admin/calendar?day=${b.starts_at.slice(0, 10) < today ? today : b.starts_at.slice(0, 10)}`}
+      title={b.client_name}
+      detail={[names.get(b.room_id), withDay ? dayName(b.starts_at) : null, span(b.starts_at, b.ends_at)].filter(Boolean).join(" · ")}
+      aside={<Tag value={b.status} />}
+    />
+  );
 
   const stats = [
-    { label: "Total enquiries", value: data.total, note: "All time", icon: Inbox },
-    { label: "Awaiting reply", value: data.fresh, note: "Marked as new", icon: Sparkles },
-    { label: "Event sign-ups", value: data.updates, note: event ? `Now promoting ${eventTitle(event)}` : "No event running", icon: CalendarDays },
-    { label: "Last 7 days", value: data.week, note: "Received", icon: TrendingUp },
-  ];
-  const mix = [
-    { label: "Event sign-ups", value: data.updates, href: "/admin/enquiries?intent=updates" },
-    { label: "Call backs", value: data.callback, href: "/admin/enquiries?intent=callback" },
-    { label: "Project & hire enquiries", value: data.contact, href: "/admin/enquiries?intent=contact" },
+    { label: "Bookings today", value: todays.length, href: "/admin/calendar" },
+    { label: "Overdue deliverables", value: due.filter((d) => d.due_date! < today).length, href: "/admin/projects", warn: true },
+    { label: "Tasks due this week", value: todo.length, href: "/admin/projects" },
+    ...(isAdmin ? [{ label: "New enquiries", value: fresh.count ?? 0, href: "/admin/enquiries?status=new" }] : []),
   ];
 
   return (
     <>
       <PageHeader
-        crumbs={[{ label: "Overview" }]}
-        title="Overview"
-        description="What has come in through the website."
+        crumbs={[{ label: "Today" }]}
+        title="Today"
+        description={dayName(start)}
         actions={
-          <Link href="/admin/enquiries" className={buttonVariants()}>
-            View all enquiries
+          <Link href={`/admin/calendar?day=${today}`} className={buttonVariants()}>
+            <Plus />
+            Book a room
           </Link>
         }
       />
-      <div className="grid gap-4 p-4 md:p-6">
-        {data.failed ? (
-          <p className="text-destructive">Couldn’t load figures. Check the database setup in ADMIN.md.</p>
-        ) : null}
-
-        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid min-w-0 gap-4 p-4 md:p-6">
+        <div className={`grid grid-cols-2 gap-4 ${isAdmin ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
           {stats.map((s) => (
-            <Card key={s.label}>
-              <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <CardDescription>{s.label}</CardDescription>
-                <span className="rounded-lg bg-(--gold)/20 p-2 text-amber-900 dark:text-amber-300">
-                  <s.icon className="size-4" />
-                </span>
-              </CardHeader>
-              <CardContent>
-                <p className="text-3xl font-semibold tabular-nums">{s.value}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{s.note}</p>
-              </CardContent>
-            </Card>
+            <Link key={s.label} href={s.href}>
+              <Card className="h-full hover:ring-2 hover:ring-(--gold)">
+                <CardHeader>
+                  <CardDescription>{s.label}</CardDescription>
+                  <CardTitle className={`text-3xl tabular-nums ${s.warn && s.value ? "text-destructive" : ""}`}>{s.value}</CardTitle>
+                </CardHeader>
+              </Card>
+            </Link>
           ))}
         </div>
 
-        <div className="grid items-start gap-4 lg:grid-cols-3">
-          <Card className="lg:col-span-2">
-            <CardHeader>
-              <CardTitle>Latest</CardTitle>
-              <CardDescription>The most recent submissions</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {data.recent.length === 0 ? (
-                <p className="py-8 text-center text-muted-foreground">Nothing has come in yet.</p>
-              ) : (
-                <ul className="divide-y">
-                  {data.recent.map((l) => (
-                    <li key={l.id}>
-                      <Link
-                        href={`/admin/enquiries/${l.id}`}
-                        className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-muted"
-                      >
-                        <Initials name={l.name} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium">{l.name}</span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {INTENT_LABELS[l.intent]} · {formatWhen(l.created_at)}
-                          </span>
-                        </span>
-                        <StatusBadge status={l.status} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>By type</CardTitle>
-              <CardDescription>{data.hire} about space hire</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-5">
-              {mix.map((m) => (
-                <Link key={m.label} href={m.href} className="group grid gap-2">
-                  <span className="flex justify-between gap-2 text-sm">
-                    <span className="group-hover:underline">{m.label}</span>
-                    <span className="font-medium tabular-nums">{m.value}</span>
-                  </span>
-                  <span className="h-2 overflow-hidden rounded-full bg-muted">
-                    <span
-                      className="block h-full rounded-full bg-(--gold)"
-                      style={{ width: `${data.total ? (m.value / data.total) * 100 : 0}%` }}
-                    />
-                  </span>
-                </Link>
-              ))}
-            </CardContent>
-          </Card>
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <Panel title="In the studio today" note={`${free} ${free === 1 ? "room" : "rooms"} with nothing booked`} empty="No bookings today.">
+            {todays.map((b) => bookingRow(b, false))}
+          </Panel>
+          <Panel title="Next 7 days" empty="Nothing booked yet.">
+            {later.map((b) => bookingRow(b, true))}
+          </Panel>
+          <Panel title="Crew and kit out today" empty="No one is assigned today.">
+            {onToday.map((a) => (
+              <Row
+                key={a.id}
+                href="/admin/schedule"
+                title={names.get((a.crew_id ?? a.equipment_id)!) ?? "—"}
+                detail={[span(a.starts_at, a.ends_at), a.note || (a.project_id ? names.get(a.project_id) : null)].filter(Boolean).join(" · ")}
+                aside={<CalendarDays className="size-4 text-muted-foreground" />}
+              />
+            ))}
+          </Panel>
+          <Panel title="Client deliverables" note="Overdue or due within a week" empty="Nothing due.">
+            {due.map((d) => (
+              <Row
+                key={d.id}
+                href={`/admin/projects/${d.project_id}`}
+                title={d.title}
+                late={d.due_date! < today}
+                detail={`${dueLabel(d.due_date!)} ${dayName(d.due_date!)} · ${names.get(d.project_id) ?? ""}`}
+                aside={<Tag value={d.status} />}
+              />
+            ))}
+          </Panel>
+          <Panel title="Tasks" note="Overdue or due within a week" empty="Nothing due.">
+            {todo.map((t) => (
+              <Row
+                key={t.id}
+                href={`/admin/projects/${t.project_id}`}
+                title={t.title}
+                late={t.due_date! < today}
+                detail={[`${dueLabel(t.due_date!)} ${dayName(t.due_date!)}`, t.assignee, names.get(t.project_id)].filter(Boolean).join(" · ")}
+                aside={<Tag value={t.status} />}
+              />
+            ))}
+          </Panel>
+          {isAdmin ? (
+            <Panel title="Unpaid balances" note="Agreed fees not yet fully received" empty="Nothing outstanding.">
+              {owed.map((o) => {
+                const booking = jobs.get(o.jobId) ?? bookings.rows.find((b) => b.id === o.jobId);
+                return (
+                  <Row
+                    key={`${o.jobId}-${o.currency}`}
+                    href={projectById.has(o.jobId) ? `/admin/projects/${o.jobId}` : "/admin/finance"}
+                    title={projectById.get(o.jobId)?.name ?? booking?.client_name ?? "Booking"}
+                    detail={booking ? `Studio booking · ${dayName(booking.starts_at)}` : "Project"}
+                    aside={<span className="font-medium tabular-nums">{money(o.amount, o.currency)}</span>}
+                  />
+                );
+              })}
+            </Panel>
+          ) : null}
         </div>
       </div>
     </>
   );
 }
 
-export default function OverviewPage() {
+export default function TodayPage() {
   return (
     <Suspense fallback={<Skeleton className="m-6 h-96" />}>
-      <Overview />
+      <Today />
     </Suspense>
   );
 }

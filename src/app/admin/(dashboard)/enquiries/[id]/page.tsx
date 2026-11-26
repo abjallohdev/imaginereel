@@ -38,7 +38,7 @@ async function Detail({ params }: { params: Params }) {
     <>
       <PageHeader
         crumbs={[
-          { label: "Overview", href: "/admin" },
+          { label: "Website", href: "/admin/website" },
           { label: "Enquiries", href: "/admin/enquiries" },
           { label: lead.name },
         ]}

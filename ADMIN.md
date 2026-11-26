@@ -24,8 +24,9 @@ You create the accounts and enter the keys yourself. Never commit keys or send t
 7. For **Events**: in the SQL Editor, also run all of `supabase/002-events.sql`. It creates the
    events table and image storage, and copies in the current event.
 
-Repeat steps 4–5 for each staff member. To remove someone, delete their user under Authentication.
-There is no "forgot password" page: reset passwords from the Supabase dashboard.
+These steps are only for the first admin; add everyone else from the **Staff** page.
+There is no "forgot password" link: an admin resets it on the Staff page. If the only admin is locked
+out, reset it from the Supabase dashboard.
 
 ## 2. Email alerts (optional, Resend)
 
@@ -69,6 +70,11 @@ it in Vercel. Vercel's free Hobby plan is for non-commercial use, so a studio ne
 - Uploaded images are public, even for drafts, to anyone who has the address. Removing or deleting
   leaves the file in Supabase Storage (`event-media`); delete it there if it must go.
 
+## Today
+
+The dashboard opens on **Today**: bookings, who and what is out, deliverables and tasks that are
+late or due within a week and, for admins, unpaid balances and new enquiries.
+
 ## Studio management
 
 Run all of `supabase/003-studio.sql` in the SQL Editor once. Existing accounts stay admins.
@@ -81,12 +87,17 @@ Run all of `supabase/003-studio.sql` in the SQL Editor once. Existing accounts s
 | Rooms, crew list, equipment list | manage | view |
 | Finance, enquiries, website events | manage | no access |
 
-To add a staff member: create the user under **Authentication → Users**, then run:
+### Staff accounts
 
-```sql
-insert into public.admins (user_id, role)
-select id, 'staff' from auth.users where email = 'person@example.com';
-```
+**Staff** (admins only) adds people, changes roles, resets passwords and removes access. A new
+account gets a temporary password that is shown **once**: pass it on privately and ask the person to
+change it (account menu, bottom left → **Change password**). You can't demote or remove yourself, so
+there is always an admin.
+
+Resetting a password may not end sessions that are already signed in. To shut someone out at once,
+**Remove** them: every request checks that they are still on the team.
+
+Only the very first admin is created by hand (steps 4–5 above).
 
 ### Getting started
 

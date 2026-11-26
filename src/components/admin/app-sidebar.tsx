@@ -16,7 +16,10 @@ import {
   Inbox,
   LayoutDashboard,
   LogOut,
+  KeyRound,
   Phone,
+  Sun,
+  UserCog,
   Warehouse,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -57,6 +60,7 @@ export async function signOutAndLeave() {
 }
 
 const STUDIO = [
+  { label: "Today", href: "/admin", icon: Sun, adminOnly: false },
   { label: "Calendar", href: "/admin/calendar", icon: Calendar, adminOnly: false },
   { label: "Projects", href: "/admin/projects", icon: Clapperboard, adminOnly: false },
   { label: "Crew & equipment", href: "/admin/schedule", icon: Users, adminOnly: false },
@@ -75,7 +79,7 @@ export function AppSidebar({ email, newCount, isAdmin }: { email: string; newCou
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link href={isAdmin ? "/admin" : "/admin/calendar"} onClick={close} />}>
+            <SidebarMenuButton size="lg" render={<Link href="/admin" onClick={close} />}>
               <Image
                 src="/assets/event/logo-mark.png"
                 alt=""
@@ -102,7 +106,7 @@ export function AppSidebar({ email, newCount, isAdmin }: { email: string; newCou
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton
                     tooltip={item.label}
-                    isActive={pathname.startsWith(item.href)}
+                    isActive={item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href)}
                     render={<Link href={item.href} onClick={close} />}
                   >
                     <item.icon />
@@ -123,8 +127,8 @@ export function AppSidebar({ email, newCount, isAdmin }: { email: string; newCou
               <SidebarMenuItem>
                 <SidebarMenuButton
                   tooltip="Overview"
-                  isActive={pathname === "/admin"}
-                  render={<Link href="/admin" onClick={close} />}
+                  isActive={pathname === "/admin/website"}
+                  render={<Link href="/admin/website" onClick={close} />}
                 >
                   <LayoutDashboard />
                   <span>Overview</span>
@@ -189,6 +193,23 @@ export function AppSidebar({ email, newCount, isAdmin }: { email: string; newCou
           </SidebarGroupContent>
         </SidebarGroup>
 
+        <SidebarGroup>
+          <SidebarGroupLabel>Team</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip="Staff"
+                  isActive={pathname === "/admin/team"}
+                  render={<Link href="/admin/team" onClick={close} />}
+                >
+                  <UserCog />
+                  <span>Staff</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
         </>
         ) : null}
 
@@ -224,6 +245,10 @@ export function AppSidebar({ email, newCount, isAdmin }: { email: string; newCou
                 <ChevronsUpDown className="ml-auto" />
               </DropdownMenuTrigger>
               <DropdownMenuContent side="top" align="start" className="min-w-56">
+                <DropdownMenuItem render={<Link href="/admin/account" onClick={close} />}>
+                  <KeyRound />
+                  Change password
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => void signOutAndLeave()}>
                   <LogOut />
                   Sign out
