@@ -5,6 +5,7 @@ import { MotionProvider } from "@/components/site/motion-provider";
 import { Hero } from "@/components/site/hero";
 import { EnquiryChapter } from "@/components/site/enquiry-chapter";
 import { CineSection } from "@/components/site/cine-section";
+import { EventPopup } from "@/components/site/event-popup";
 import { FrontierSection } from "@/components/site/frontier-section";
 import { HireSection } from "@/components/site/hire-section";
 import { ContactSection } from "@/components/forms/contact-section";
@@ -34,6 +35,7 @@ export default function Home() {
         </div>
       </div>
       <MotionProvider />
+      <EventPopup />
     </CalendlyProvider>
   );
 }

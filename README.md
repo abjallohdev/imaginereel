@@ -14,7 +14,8 @@ event, film, audio and photography services, space hire and lead-capture forms.
 4. Have the privacy policy and disclaimer written properly.
 5. Set the variables in `.env.example`, especially `LEAD_WEBHOOK_URL`: without it sign-ups and
    enquiries are only logged.
-6. After 30 December 2026, remove the event chapters, nav link, hero card copy and Event JSON-LD.
+6. The flyer pop-up stops by itself at `EVENT.endsAt` (6 PM, 30 December 2026, visitor's clock).
+   After that, remove the event chapters, nav link, hero card copy and Event JSON-LD.
 
 ## Typography
 
