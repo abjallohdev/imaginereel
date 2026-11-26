@@ -9,7 +9,8 @@ import { gsap } from "@/lib/motion/gsap";
 import { CONTACT_STEP_FIELDS, contactSchema, type ContactValues } from "@/lib/schemas";
 import { submitLead } from "@/lib/lead";
 import { ENQUIRY_TYPE_EVENT, type EnquiryType } from "@/lib/enquiry-intent";
-import { CONTACTS, ENQUIRY_TYPES, FALLBACK_ERROR, PREFERRED_CONTACT, SITE } from "@/lib/content";
+import { ENQUIRY_TYPES, FALLBACK_ERROR, PREFERRED_CONTACT, SITE } from "@/lib/content";
+import { telHref, type SectionValues } from "@/lib/site-content";
 import {
   Select,
   SelectContent,
@@ -23,7 +24,7 @@ import { UnderlineField } from "./underline-field";
 
 const STEP_LABELS = ["You", "Reach you", "Project"] as const;
 
-export function ContactSection() {
+export function ContactSection({ content }: { content: SectionValues }) {
   const secRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
@@ -86,7 +87,7 @@ export function ContactSection() {
         });
         setDone(v.name.trim().split(/\s+/)[0] ?? "");
       } catch {
-        setError(FALLBACK_ERROR("enquiry"));
+        setError(FALLBACK_ERROR("enquiry", content.email));
       } finally {
         setSubmitting(false);
       }
@@ -135,16 +136,16 @@ export function ContactSection() {
       id="contact"
       aria-label="Contact the team"
     >
-      <Pic file="contact.jpg" alt="A single beam of warm light on a studio floor" />
+      <Pic src={content.image} alt={content.alt} mobilePos={`${content.focus} center`} />
       <div className="final-shade" />
       <div className="cf-scrim" />
       <div className="scanlines" />
       <div className="contact-inner">
         <p className="eyebrow light">Speak with the team</p>
         <h2>
-          Start a
+          {content.line1}
           <br />
-          <em>project.</em>
+          <em>{content.line2}</em>
         </h2>
         <ol className="cf-progress" aria-hidden="true">
           {STEP_LABELS.map((label, i) => (
@@ -257,11 +258,7 @@ export function ContactSection() {
 
         <p className="cf-contacts">
           Prefer to talk now?
-          {CONTACTS.map((c) => (
-            <a key={c.tel} href={`tel:${c.tel}`}>
-              {c.name} &middot; {c.display}
-            </a>
-          ))}
+          <a href={telHref(content.phone)}>Call us &middot; {content.phone}</a>
         </p>
       </div>
       <footer>
@@ -271,10 +268,10 @@ export function ContactSection() {
         <p>
           <span className="brand">{SITE.name}</span>
           <br />
-          {SITE.location}
+          {content.location}
         </p>
         <p>
-          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+          <a href={`mailto:${content.email}`}>{content.email}</a>
           <br />© {SITE.year} <span className="brand">{SITE.shortName}</span>
         </p>
         <span className="foot-legal">

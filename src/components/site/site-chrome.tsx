@@ -21,7 +21,15 @@ function Wordmark({ menuClose, onClick }: { menuClose?: boolean; onClick?: () =>
 }
 
 /** Fixed header, hamburger and the stripe-curtain mobile menu — they share one open state. */
-export function SiteChrome({ eventName }: { eventName: string | null }) {
+export function SiteChrome({
+  eventName,
+  location,
+  email,
+}: {
+  eventName: string | null;
+  location: string;
+  email: string;
+}) {
   // A long name would collide with the header buttons.
   const eventLabel = eventName && eventName.length <= 16 ? eventName : "Event";
   const links = eventName ? [{ href: "#event", label: eventLabel }, ...NAV_LINKS] : [...NAV_LINKS];
@@ -102,8 +110,8 @@ export function SiteChrome({ eventName }: { eventName: string | null }) {
               </MButton>
             </div>
             <div className="mm-contact">
-              <p>{SITE.location}</p>
-              <p>{SITE.email}</p>
+              <p>{location}</p>
+              <p>{email}</p>
             </div>
           </div>
         </div>

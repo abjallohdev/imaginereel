@@ -1,7 +1,9 @@
 import { SITE } from "@/lib/content";
+import { getSiteContent } from "@/lib/current-content";
 
 /* TEMPLATE ONLY — have this reviewed before publishing. */
-export function PrivacyContent() {
+export async function PrivacyContent() {
+  const { email } = (await getSiteContent()).contact;
   return (
     <>
       <p className="eyebrow brand">{SITE.name}</p>
@@ -24,7 +26,7 @@ export function PrivacyContent() {
       <h2>Your choices</h2>
       <p>
         Ask to see, correct or delete your information by emailing{" "}
-        <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+        <a href={`mailto:${email}`}>{email}</a>.
       </p>
     </>
   );

@@ -41,7 +41,7 @@ function swapText(el: HTMLElement | null, set: (t: string) => void, next: string
     .to(el, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.4, ease: "power2.out" });
 }
 
-export function EnquiryCard({ event }: { event: SiteEvent | null }) {
+export function EnquiryCard({ event, email }: { event: SiteEvent | null; email: string }) {
   const COPY = copyFor(event);
   const { open: openCalendly } = useCalendly();
   const cardRef = useRef<HTMLElement>(null);
@@ -136,7 +136,7 @@ export function EnquiryCard({ event }: { event: SiteEvent | null }) {
         mode: values.mode,
       });
     } catch {
-      setError(FALLBACK_ERROR("details"));
+      setError(FALLBACK_ERROR("details", email));
     } finally {
       setSubmitting(false);
     }
@@ -191,7 +191,7 @@ export function EnquiryCard({ event }: { event: SiteEvent | null }) {
       if (up) up.style.minHeight = `${up.offsetHeight}px`;
       setUpsellDone(true);
     } catch {
-      setUpsellError(FALLBACK_ERROR("details"));
+      setUpsellError(FALLBACK_ERROR("details", email));
     } finally {
       setUpsellBusy(false);
     }

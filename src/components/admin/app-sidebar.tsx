@@ -7,6 +7,7 @@ import {
   Calendar,
   CalendarCog,
   CalendarDays,
+  ImageIcon,
   Clapperboard,
   Users,
   Wallet,
@@ -152,6 +153,16 @@ export function AppSidebar({ email, newCount, isAdmin }: { email: string; newCou
                 >
                   <CalendarCog />
                   <span>Events</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip="Pages & images"
+                  isActive={pathname.startsWith("/admin/content")}
+                  render={<Link href="/admin/content" onClick={close} />}
+                >
+                  <ImageIcon />
+                  <span>Pages & images</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

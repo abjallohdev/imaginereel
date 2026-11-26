@@ -102,6 +102,21 @@ select id, 'staff' from auth.users where email = 'person@example.com';
 
 Finance here is a tracker, not accounting software: it makes no invoices and handles no tax.
 
+## Pages and images
+
+Run all of `supabase/004-content.sql` once. Then **Pages & images** (admins only) edits the opening
+screen, services, process, space hire, contact details and each section's background image.
+
+- Saving updates the website straight away. **Restore original** brings back the built-in text and art.
+- Text lengths are limited so that each section still fits one screen.
+- Photos are shrunk to 2560px in your browser before upload, which also removes location data.
+  Use wide photos with the subject near the middle; "Keep in view on phones" chooses the crop.
+- One upload serves both desktop and phone.
+- Only use photos you have the right to publish, with the consent of anyone recognisable.
+- Replaced images stay in Supabase Storage (`site-media`) until you delete them there.
+
+Not editable here: the menu labels, the wordmark and logo, and the legal pages.
+
 ## Good to know
 
 - A free Supabase project pauses after a period of inactivity. While paused, sign-ups fail and

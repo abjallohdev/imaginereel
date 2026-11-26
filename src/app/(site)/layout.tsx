@@ -7,6 +7,7 @@ import "@/styles/overrides.css";
 import "@/styles/legal.css";
 import "@/styles/type.css";
 import { SITE } from "@/lib/content";
+import { getSiteContent } from "@/lib/current-content";
 
 /** Display face for headlines and figures. It has no dashes or superscripts: those fall back. */
 const display = localFont({
@@ -56,21 +57,21 @@ const jsonLd = [
     "@type": "Organization",
     name: SITE.name,
     url: SITE.origin,
-    email: SITE.email,
     description: SITE.description,
     logo: `${SITE.origin}/assets/event/logo-mark.png`,
   },
 ];
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const { email } = (await getSiteContent()).contact;
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
-        {jsonLd.map((d, i) => (
+        {jsonLd.map((d) => ({ ...d, email })).map((d, i) => (
           <script
             key={i}
             type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(d) }}
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(d).replace(/</g, "\\u003c") }}
           />
         ))}
         {children}
