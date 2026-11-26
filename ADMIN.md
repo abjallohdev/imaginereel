@@ -69,6 +69,39 @@ it in Vercel. Vercel's free Hobby plan is for non-commercial use, so a studio ne
 - Uploaded images are public, even for drafts, to anyone who has the address. Removing or deleting
   leaves the file in Supabase Storage (`event-media`); delete it there if it must go.
 
+## Studio management
+
+Run all of `supabase/003-studio.sql` in the SQL Editor once. Existing accounts stay admins.
+
+### Who can do what
+
+| | Admin | Staff |
+| --- | --- | --- |
+| Calendar, projects, deliverables, tasks, crew and kit assignments | add, edit, delete | add and edit |
+| Rooms, crew list, equipment list | manage | view |
+| Finance, enquiries, website events | manage | no access |
+
+To add a staff member: create the user under **Authentication → Users**, then run:
+
+```sql
+insert into public.admins (user_id, role)
+select id, 'staff' from auth.users where email = 'person@example.com';
+```
+
+### Getting started
+
+1. **Calendar → Add room** for each space you rent out.
+2. **Calendar → New booking**: room, who rented it, from and until. The database refuses double
+   bookings; cancelled ones free the slot. Times are GMT.
+3. **Crew & equipment**: add people and kit, then assign them. No one can be in two places at once.
+4. **Projects**: add deliverables (with due dates and file links) and tasks. Link bookings and
+   assignments to a project to see its schedule.
+5. **Finance** (admins): record four kinds of entry — *agreed fee* (what a client will pay),
+   *payment received*, *budget* (planned cost) and *expense*. Link them to a project or booking so
+   outstanding balances are worked out per job. SLE and USD are totalled separately.
+
+Finance here is a tracker, not accounting software: it makes no invoices and handles no tax.
+
 ## Good to know
 
 - A free Supabase project pauses after a period of inactivity. While paused, sign-ups fail and

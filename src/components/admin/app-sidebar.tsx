@@ -4,8 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
+  Calendar,
   CalendarCog,
   CalendarDays,
+  Clapperboard,
+  Users,
+  Wallet,
   ChevronsUpDown,
   ExternalLink,
   Inbox,
@@ -51,7 +55,14 @@ export async function signOutAndLeave() {
   window.location.replace("/admin/login");
 }
 
-export function AppSidebar({ email, newCount }: { email: string; newCount: number }) {
+const STUDIO = [
+  { label: "Calendar", href: "/admin/calendar", icon: Calendar, adminOnly: false },
+  { label: "Projects", href: "/admin/projects", icon: Clapperboard, adminOnly: false },
+  { label: "Crew & equipment", href: "/admin/schedule", icon: Users, adminOnly: false },
+  { label: "Finance", href: "/admin/finance", icon: Wallet, adminOnly: true },
+];
+
+export function AppSidebar({ email, newCount, isAdmin }: { email: string; newCount: number; isAdmin: boolean }) {
   const pathname = usePathname();
   const intent = useSearchParams().get("intent");
   const { setOpenMobile } = useSidebar();
@@ -63,7 +74,7 @@ export function AppSidebar({ email, newCount }: { email: string; newCount: numbe
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link href="/admin" onClick={close} />}>
+            <SidebarMenuButton size="lg" render={<Link href={isAdmin ? "/admin" : "/admin/calendar"} onClick={close} />}>
               <Image
                 src="/assets/event/logo-mark.png"
                 alt=""
@@ -83,7 +94,29 @@ export function AppSidebar({ email, newCount }: { email: string; newCount: numbe
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+          <SidebarGroupLabel>Studio</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {STUDIO.filter((item) => isAdmin || !item.adminOnly).map((item) => (
+                <SidebarMenuItem key={item.href}>
+                  <SidebarMenuButton
+                    tooltip={item.label}
+                    isActive={pathname.startsWith(item.href)}
+                    render={<Link href={item.href} onClick={close} />}
+                  >
+                    <item.icon />
+                    <span>{item.label}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {isAdmin ? (
+        <>
+        <SidebarGroup>
+          <SidebarGroupLabel>Website</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
@@ -145,6 +178,9 @@ export function AppSidebar({ email, newCount }: { email: string; newCount: numbe
           </SidebarGroupContent>
         </SidebarGroup>
 
+        </>
+        ) : null}
+
         <SidebarGroup className="mt-auto">
           <SidebarGroupContent>
             <SidebarMenu>
@@ -171,7 +207,7 @@ export function AppSidebar({ email, newCount }: { email: string; newCount: numbe
                   </AvatarFallback>
                 </Avatar>
                 <span className="grid min-w-0 leading-tight">
-                  <span className="truncate text-sm font-medium">Admin</span>
+                  <span className="truncate text-sm font-medium">{isAdmin ? "Admin" : "Staff"}</span>
                   <span className="truncate text-xs opacity-60">{email}</span>
                 </span>
                 <ChevronsUpDown className="ml-auto" />

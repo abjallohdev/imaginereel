@@ -10,7 +10,8 @@ export function PrivacyContent() {
       <h2>What we collect</h2>
       <p>
         The details you enter in our forms (name, email, phone, your message and contact
-        preference), plus campaign parameters and the referring page.
+        preference), plus campaign parameters and the referring page. If you hire our space or work with us, we
+        also keep your booking, project and payment records.
       </p>
       <h2>Why we collect it</h2>
       <p>To send the updates you asked for, reply to your enquiry and understand which channels work.</p>

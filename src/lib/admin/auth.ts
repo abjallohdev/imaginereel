@@ -5,12 +5,14 @@ import { cache } from "react";
 import { supabaseConfig } from "./config";
 import { sessionClient } from "./supabase";
 
+export type Role = "admin" | "staff";
+
 /**
- * The gate for every admin page, action and download. getUser() verifies the token with
- * Supabase; the admins table says whether that account may see anything.
+ * The gate for every dashboard page, action and download. getUser() verifies the token with
+ * Supabase; the admins table says whether that account may see anything, and as what.
  * cache() lets the layout and the page share one check per request.
  */
-export const requireAdmin = cache(async () => {
+export const requireMember = cache(async () => {
   // Per request only: never prerendered or prefetched (Supabase reads the clock).
   await connection();
   // Not connected yet: the login route's layout explains what to do.
@@ -22,8 +24,17 @@ export const requireAdmin = cache(async () => {
   } = await supabase.auth.getUser();
   if (!user) redirect("/admin/login");
 
-  const { data } = await supabase.from("admins").select("user_id").eq("user_id", user.id).maybeSingle();
+  // "*" so this also works before 003-studio.sql adds the role column.
+  const { data } = await supabase.from("admins").select("*").eq("user_id", user.id).maybeSingle();
   if (!data) redirect("/admin/login?denied=1");
+  const role: Role = data.role === "staff" ? "staff" : "admin";
 
-  return { supabase, user };
+  return { supabase, user, role };
+});
+
+/** Enquiries, events and money: admins only. Staff are sent to the calendar. */
+export const requireAdmin = cache(async () => {
+  const member = await requireMember();
+  if (member.role !== "admin") redirect("/admin/calendar");
+  return member;
 });

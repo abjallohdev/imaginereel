@@ -17,8 +17,10 @@ function cell(value: unknown) {
   return `"${text.replaceAll('"', '""')}"`;
 }
 
-export function toCsv(leads: Lead[]) {
-  const rows = [COLUMNS.join(","), ...leads.map((l) => COLUMNS.map((c) => cell(l[c])).join(","))];
+export function csvRows(header: readonly string[], rows: unknown[][]) {
+  const lines = [header.join(","), ...rows.map((r) => r.map(cell).join(","))];
   // The BOM makes Excel read the file as UTF-8.
-  return `﻿${rows.join("\r\n")}\r\n`;
+  return `\uFEFF${lines.join("\r\n")}\r\n`;
 }
+
+export const toCsv = (leads: Lead[]) => csvRows(COLUMNS, leads.map((l) => COLUMNS.map((c) => l[c])));
