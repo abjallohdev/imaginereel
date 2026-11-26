@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Download } from "lucide-react";
+import { LinkTabs } from "@/components/admin/link-tabs";
 import { Filters } from "@/components/admin/filters";
 import { EnquiriesTable } from "@/components/admin/tables/enquiries-table";
 import { PageHeader } from "@/components/admin/page-header";
@@ -58,18 +58,15 @@ async function Enquiries({ searchParams }: { searchParams: Search }) {
       <div className="p-4 md:p-6">
         <Card className="gap-4">
           <CardHeader className="flex flex-col gap-3">
-            <nav aria-label="Status" className="flex flex-wrap gap-1 rounded-lg bg-muted p-1 self-start">
-              {["", ...STATUSES].map((s) => (
-                <Link
-                  key={s || "all"}
-                  href={hrefWith({ status: s })}
-                  aria-current={filters.status === s ? "page" : undefined}
-                  className="rounded-md px-3 py-1.5 text-sm capitalize text-muted-foreground aria-[current=page]:bg-card aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:shadow-sm"
-                >
-                  {s || "all"}
-                </Link>
-              ))}
-            </nav>
+            <LinkTabs
+              label="Status"
+              value={filters.status || "all"}
+              items={["", ...STATUSES].map((s) => ({
+                value: s || "all",
+                label: s ? s[0].toUpperCase() + s.slice(1) : "All",
+                href: hrefWith({ status: s }),
+              }))}
+            />
             <div className="flex w-full">
               <Filters key={query.toString()} q={filters.q} intent={filters.intent} status={filters.status} sort={params.sort ? sort : null} />
             </div>

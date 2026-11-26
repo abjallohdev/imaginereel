@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { LinkTabs } from "@/components/admin/link-tabs";
 import { ChevronLeft, ChevronRight, Plus, Settings2, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
 import { Empty, SetupNotice, Tag } from "@/components/studio/bits";
@@ -106,18 +107,14 @@ async function Calendar({ searchParams }: { searchParams: Search }) {
                   <ChevronRight />
                 </Link>
               </div>
-              <nav aria-label="Room" className="flex flex-wrap gap-1 self-start rounded-lg bg-muted p-1">
-                {[{ id: "", name: "All rooms" }, ...active].map((r) => (
-                  <Link
-                    key={r.id || "all"}
-                    href={href({ room: r.id })}
-                    aria-current={(room?.id ?? "") === r.id ? "page" : undefined}
-                    className="rounded-md px-3 py-1.5 text-sm text-muted-foreground aria-[current=page]:bg-card aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:shadow-sm"
-                  >
-                    {r.name}
-                  </Link>
-                ))}
-              </nav>
+              <LinkTabs
+                label="Room"
+                value={room?.id ?? "all"}
+                items={[
+                  { value: "all", label: "All rooms", href: href({ room: "" }) },
+                  ...active.map((r) => ({ value: r.id, label: r.name, href: href({ room: r.id }) })),
+                ]}
+              />
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border bg-border text-xs">

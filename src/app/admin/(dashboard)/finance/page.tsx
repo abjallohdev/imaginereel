@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Suspense } from "react";
+import { LinkTabs } from "@/components/admin/link-tabs";
 import { Download, Plus } from "lucide-react";
 import { EntriesTable, PerformanceTable } from "@/components/admin/tables/finance-tables";
 import { PageHeader } from "@/components/admin/page-header";
@@ -66,13 +66,11 @@ async function Finance({ searchParams }: { searchParams: Search }) {
         }
       />
       <div className="grid min-w-0 gap-4 p-4 md:p-6">
-        <nav aria-label="Year" className="flex gap-1 justify-self-start rounded-lg bg-muted p-1 text-sm">
-          {[year - 1, year, year + 1].map((y) => (
-            <Link key={y} href={`/admin/finance?year=${y}`} aria-current={y === year ? "page" : undefined} className="rounded-md px-3 py-1.5 text-muted-foreground aria-[current=page]:bg-card aria-[current=page]:font-medium aria-[current=page]:text-foreground aria-[current=page]:shadow-sm">
-              {y}
-            </Link>
-          ))}
-        </nav>
+        <LinkTabs
+          label="Year"
+          value={String(year)}
+          items={[year - 1, year, year + 1].map((y) => ({ value: String(y), label: String(y), href: `/admin/finance?year=${y}` }))}
+        />
 
         {used.length === 0 ? (
           <Card>
