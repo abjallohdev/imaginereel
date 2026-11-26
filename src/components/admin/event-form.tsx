@@ -292,11 +292,11 @@ export function EventForm({ id, initial }: { id: string | null; initial: EventVa
               {isSubmitting ? "Saving…" : id ? "Save changes" : "Create event"}
             </Button>
             {message ? (
-              <p role="status" className={`text-sm ${message.failed ? "text-destructive" : "text-emerald-700"}`}>
+              <p role="status" className={`text-sm ${message.failed ? "text-destructive" : "text-emerald-700 dark:text-emerald-400"}`}>
                 {message.text}
               </p>
             ) : isDirty && id ? (
-              <p className="text-sm text-amber-700">You have unsaved changes.</p>
+              <p className="text-sm text-amber-700 dark:text-amber-400">You have unsaved changes.</p>
             ) : null}
           </CardContent>
         </Card>

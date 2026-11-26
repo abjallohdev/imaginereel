@@ -28,9 +28,9 @@ function states(events: SiteEvent[]) {
 }
 
 const STYLE: Record<string, string> = {
-  "On the website": "bg-emerald-100 text-emerald-900",
-  Queued: "bg-sky-100 text-sky-900",
-  Draft: "bg-amber-100 text-amber-900",
+  "On the website": "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-300",
+  Queued: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-300",
+  Draft: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300",
   Ended: "bg-muted text-muted-foreground",
 };
 

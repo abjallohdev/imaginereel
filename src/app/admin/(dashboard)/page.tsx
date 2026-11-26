@@ -50,7 +50,7 @@ async function Overview() {
             <Card key={s.label}>
               <CardHeader className="flex flex-row items-center justify-between gap-2">
                 <CardDescription>{s.label}</CardDescription>
-                <span className="rounded-lg bg-(--gold)/20 p-2 text-amber-900">
+                <span className="rounded-lg bg-(--gold)/20 p-2 text-amber-900 dark:text-amber-300">
                   <s.icon className="size-4" />
                 </span>
               </CardHeader>

@@ -96,7 +96,7 @@ export function LeadEditor({ id, name, initial }: { id: string; name: string; in
             {isSubmitting ? "Saving…" : "Save changes"}
           </Button>
           {message ? (
-            <p role="status" className={`text-sm ${message.failed ? "text-destructive" : "text-emerald-700"}`}>
+            <p role="status" className={`text-sm ${message.failed ? "text-destructive" : "text-emerald-700 dark:text-emerald-400"}`}>
               {message.text}
             </p>
           ) : null}

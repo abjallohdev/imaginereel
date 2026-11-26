@@ -141,7 +141,7 @@ async function Calendar({ searchParams }: { searchParams: Search }) {
                       aria-label={`${dayName(date)}: ${state}`}
                       aria-current={iso === day ? "date" : undefined}
                       className={`flex min-h-16 min-w-0 flex-col gap-1 p-1.5 aria-[current=date]:ring-2 aria-[current=date]:ring-(--gold) aria-[current=date]:ring-inset sm:min-h-24 ${
-                        full ? "bg-rose-50" : taken ? "bg-amber-50" : "bg-card"
+                        full ? "bg-rose-50 dark:bg-rose-500/15" : taken ? "bg-amber-50 dark:bg-amber-500/12" : "bg-card"
                       } ${outside ? "opacity-45" : ""}`}
                     >
                       <span className={`self-start rounded-full px-1.5 font-medium ${iso === today ? "bg-primary text-primary-foreground" : ""}`}>
@@ -165,8 +165,8 @@ async function Calendar({ searchParams }: { searchParams: Search }) {
               </div>
               <p className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm border bg-card" />Free</span>
-                <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm bg-amber-100" />Some rooms booked</span>
-                <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm bg-rose-100" />{room ? "Booked" : "Every room has a booking"}</span>
+                <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm bg-amber-100 dark:bg-amber-500/30" />Some rooms booked</span>
+                <span className="flex items-center gap-1.5"><i className="size-3 rounded-sm bg-rose-100 dark:bg-rose-500/35" />{room ? "Booked" : "Every room has a booking"}</span>
                 <span>Pick a day for exact times. Dashed names are tentative.</span>
               </p>
             </CardContent>

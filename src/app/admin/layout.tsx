@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
+import { ThemeProvider } from "@/components/admin/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { supabaseConfig } from "@/lib/admin/config";
 // The dashboard is its own root layout: none of the marketing site's global styles load here.
@@ -34,13 +35,16 @@ async function Configured({ children }: { children: ReactNode }) {
 
 export default function AdminRootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
+    // next-themes sets the class before React loads, so <html> is expected to differ.
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body className="admin-theme antialiased">
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange storageKey="admin-theme">
         <TooltipProvider>
           <Suspense fallback={<p className="p-8 text-muted-foreground">Loading…</p>}>
             <Configured>{children}</Configured>
           </Suspense>
         </TooltipProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

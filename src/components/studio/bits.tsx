@@ -2,19 +2,19 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 
 const TONE: Record<string, string> = {
-  confirmed: "bg-emerald-100 text-emerald-900",
-  completed: "bg-emerald-100 text-emerald-900",
-  approved: "bg-emerald-100 text-emerald-900",
-  done: "bg-emerald-100 text-emerald-900",
-  available: "bg-emerald-100 text-emerald-900",
-  tentative: "bg-amber-100 text-amber-900",
-  planning: "bg-amber-100 text-amber-900",
-  in_review: "bg-amber-100 text-amber-900",
-  maintenance: "bg-amber-100 text-amber-900",
-  active: "bg-sky-100 text-sky-900",
-  doing: "bg-sky-100 text-sky-900",
-  in_progress: "bg-sky-100 text-sky-900",
-  delivered: "bg-sky-100 text-sky-900",
+  confirmed: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-300",
+  completed: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-300",
+  approved: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-300",
+  done: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-300",
+  available: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-300",
+  tentative: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300",
+  planning: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300",
+  in_review: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300",
+  maintenance: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-300",
+  active: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-300",
+  doing: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-300",
+  in_progress: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-300",
+  delivered: "bg-sky-100 text-sky-900 dark:bg-sky-400/15 dark:text-sky-300",
 };
 
 export const words = (value: string) => value.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());

@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { ThemeToggle } from "./theme-toggle";
 
 type Crumb = { label: string; href?: string };
 
@@ -46,6 +47,7 @@ export function PageHeader({
             ))}
           </BreadcrumbList>
         </Breadcrumb>
+        <ThemeToggle className="ml-auto shrink-0" />
       </header>
       <div className="flex flex-wrap items-end justify-between gap-3 px-4 pt-6 md:px-6">
         <div className="min-w-0">

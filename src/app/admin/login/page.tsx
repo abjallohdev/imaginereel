@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/admin/login-form";
+import { ThemeToggle } from "@/components/admin/theme-toggle";
 import { SignOutButton } from "@/components/admin/sign-out-button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { SITE } from "@/lib/content";
@@ -19,7 +20,8 @@ async function Denied({ searchParams }: { searchParams: Search }) {
 
 export default function LoginPage({ searchParams }: { searchParams: Search }) {
   return (
-    <main className="grid min-h-svh place-items-center bg-sidebar p-4">
+    <main className="relative grid min-h-svh place-items-center bg-sidebar p-4">
+      <ThemeToggle className="absolute top-3 right-3 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" />
       <div className="w-full max-w-sm">
         <div className="mb-6 grid justify-items-center gap-3 text-sidebar-foreground">
           <Image src="/assets/event/logo-mark.png" alt="" width={56} height={56} className="size-14 rounded-2xl" unoptimized />
