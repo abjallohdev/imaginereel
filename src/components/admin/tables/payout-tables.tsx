@@ -77,5 +77,5 @@ const rateColumns = rate.columns([
 ]);
 
 export function RatesTable({ rows }: { rows: RateRow[] }) {
-  return <DataTable columns={rateColumns} data={rows} getRowId={(r) => r.crewId} search="Search crew" initialSorting={[{ id: "name", desc: false }]} empty="Add crew first, under Crew & equipment." />;
+  return <DataTable columns={rateColumns} data={rows} getRowId={(r) => r.crewId} search="Search crew" initialSorting={[{ id: "name", desc: false }]} empty="Add crew first, under Schedule, Crew." />;
 }
