@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { requestService } from "@/lib/enquiry-intent";
 import { priceLabel, type PublicTestimonial, type PublicWork, type Service } from "@/lib/showcase";
-import { toLines } from "@/lib/site-content";
+import { section, toLines, type SectionValues } from "@/lib/site-content";
 import { SERVICES } from "@/lib/studio/pipeline";
 import { SectionNumber } from "./parts";
 
@@ -59,7 +59,7 @@ function RailSection({
       <div className="rail-head">
         <SectionNumber num={num} title={plate} />
         <div className="rail-title">
-          <p className="eyebrow">{eyebrow}</p>
+          {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
           <h2>
             {heading[0]} <em>{heading[1]}</em>
           </h2>
@@ -97,15 +97,20 @@ function More({ title, open, onClose, children }: { title: string; open: boolean
 
 export function WorkSection({
   num,
+  content,
   work,
   testimonials,
 }: {
   num: string;
+  content: SectionValues;
   work: PublicWork[];
   testimonials: PublicTestimonial[];
 }) {
   const [piece, setPiece] = useState<PublicWork>();
   const [quote, setQuote] = useState<PublicTestimonial>();
+  // With only quotes to show, the untouched "Selected work." would be wrong.
+  const untouched = section("work").fields.every((f) => content[f.name] === f.default);
+  const heading: [string, string] = !work.length && untouched ? ["In their", "words."] : [content.line1, content.line2];
 
   return (
     <>
@@ -113,8 +118,8 @@ export function WorkSection({
         id="work"
         num={num}
         plate="Our work"
-        eyebrow="Shown with permission"
-        heading={work.length ? ["Selected", "work."] : ["In their", "words."]}
+        eyebrow={content.eyebrow}
+        heading={heading}
       >
         {work.map((p) => (
           <li key={p.id} className="rail-card work">
@@ -169,7 +174,7 @@ export function WorkSection({
   );
 }
 
-export function ServicesSection({ num, services }: { num: string; services: Service[] }) {
+export function ServicesSection({ num, content, services }: { num: string; content: SectionValues; services: Service[] }) {
   const [chosen, setChosen] = useState<Service>();
 
   function enquireFromDialog(name: string) {
@@ -181,7 +186,7 @@ export function ServicesSection({ num, services }: { num: string; services: Serv
 
   return (
     <>
-      <RailSection id="services" num={num} plate="Services" eyebrow="What we do" heading={["Services &", "pricing."]}>
+      <RailSection id="services" num={num} plate="Services" eyebrow={content.eyebrow} heading={[content.line1, content.line2]}>
         {services.map((s) => {
           const addons = s.addons ? toLines(s.addons) : [];
           const long = (s.description?.length ?? 0) > 110 || addons.length > 2;

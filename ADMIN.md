@@ -138,6 +138,9 @@ screen, services, process, space hire, contact details and each section's backgr
 
 Not editable here: the menu labels, the wordmark and logo, and the legal pages.
 
+The headings above the **Our work** and **Services & pricing** sections are edited here too. Run
+`supabase/012-section-headings.sql` once first.
+
 ## Clients, pipeline and activity log
 
 Run all of `supabase/005-crm.sql` once. **Do this before using the updated dashboard:** until then,

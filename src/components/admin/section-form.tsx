@@ -227,7 +227,7 @@ export function SectionForm({
                   <AlertDialogHeader>
                     <AlertDialogTitle>Restore the original content?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Your saved text and image choices for “{def.label}” will be discarded.
+                      Your saved changes to “{def.label}” will be discarded.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

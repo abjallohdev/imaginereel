@@ -34,6 +34,12 @@ const headline = (first: string, second: string) => [
   line("line2", "Headline, second line (bold)", second, 16, { half: true }),
 ];
 
+/** The two sideways sections: just their headings; what they show comes from the studio's records. */
+const rail = (eyebrow: string, first: string, second: string): ContentField[] => [
+  line("eyebrow", "Small line above the headline (wide screens)", eyebrow, 32, { optional: true }),
+  ...headline(first, second),
+];
+
 const picture = (file: string, alt: string): ContentField[] => [
   { name: "image", label: "Background image", type: "image", default: `/assets/${file}` },
   line("alt", "Describe the image (for screen readers)", alt, 120, { optional: true, half: true }),
@@ -112,6 +118,12 @@ export const SECTIONS = {
       "Photography, digital media and content creation, so a campaign looks like one idea everywhere it appears.",
     ),
   },
+  work: {
+    label: "Our work",
+    hint: "Heading above your portfolio",
+    anchor: "work",
+    fields: rail("Shown with permission", "Selected", "work."),
+  },
   process: {
     label: "The process",
     hint: "How you work, in four steps",
@@ -127,6 +139,12 @@ export const SECTIONS = {
       ),
       { name: "steps", label: "The four steps (one per line)", type: "lines", default: "Develop\nCapture\nFinish\nDeliver", max: 12, lines: { max: 4, exact: true } },
     ],
+  },
+  services: {
+    label: "Services & pricing",
+    hint: "Heading above your services",
+    anchor: "services",
+    fields: rail("What we do", "Services &", "pricing."),
   },
   hire: {
     label: "Space hire",

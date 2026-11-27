@@ -94,9 +94,9 @@ export default async function Home() {
             <EnquiryChapter content={content.enquiry} email={email} event={event} />
             {event ? <EventSection event={event} /> : null}
             {[film, sound, stills].map(cine)}
-            {hasWork ? <WorkSection num={num()} work={showcase.work} testimonials={showcase.testimonials} /> : null}
+            {hasWork ? <WorkSection num={num()} content={content.work} work={showcase.work} testimonials={showcase.testimonials} /> : null}
             {cine(process_)}
-            {hasServices ? <ServicesSection num={num()} services={showcase.services} /> : null}
+            {hasServices ? <ServicesSection num={num()} content={content.services} services={showcase.services} /> : null}
             <HireSection num={num()} content={content.hire} />
             <ContactSection
               content={content.contact}

@@ -18,6 +18,7 @@ export async function saveSection(key: SectionKey, values: SectionValues): Promi
   if (!parsed.success) return { error: "Please check the highlighted fields." };
 
   const { data, error } = await supabase.from("site_content").upsert({ key, data: parsed.data }).select("key");
+  if (error?.code === "23514") return { error: "Run supabase/012-section-headings.sql in the Supabase SQL editor first." };
   if (error || !data?.length) return { error: "Couldn’t save. Please try again." };
   refresh();
   return {};
