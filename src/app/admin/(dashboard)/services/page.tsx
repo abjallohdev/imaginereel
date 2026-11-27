@@ -30,7 +30,7 @@ async function Services() {
         description="What you offer. Only services marked to show appear on the website."
         actions={
           <>
-            <Link href="/services" target="_blank" className={buttonVariants({ variant: "outline" })}>
+            <Link href="/#services" target="_blank" className={buttonVariants({ variant: "outline" })}>
               View on site
             </Link>
             <RecordDialog name="service" trigger={<Button />}>

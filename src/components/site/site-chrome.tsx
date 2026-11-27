@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { NAV_LINKS, SITE } from "@/lib/content";
 import { CalendarIcon, MButton, MLink } from "./mbtn";
 import { useCalendly } from "./calendly";
@@ -28,19 +27,21 @@ export function SiteChrome({
   email,
   pages,
 }: {
-  /** Separate pages that currently have something to show. */
-  pages: { href: "/work" | "/services"; label: string }[];
+  /** The Work and Services sections, when there is something to put in them. */
+  pages: { href: "#work" | "#services"; label: string }[];
   eventName: string | null;
   location: string;
   email: string;
 }) {
   // A long name would collide with the header buttons.
   const eventLabel = eventName && eventName.length <= 16 ? eventName : "Event";
-  // With extra pages in the header, "Process" makes way: it is still on the scroll.
-  const sections = pages.length ? NAV_LINKS.filter((l) => l.href !== "#process") : [...NAV_LINKS];
-  const chapters = eventName ? [{ href: "#event", label: eventLabel }, ...sections] : sections;
-  // "Contact" stays last.
-  const links = [...chapters.slice(0, -1), ...pages, ...chapters.slice(-1)];
+  // Listed in the order they come on the scroll. With more links, "Process" makes way.
+  const sections = NAV_LINKS.flatMap((l) => {
+    const before = l.href === "#process" ? "#work" : l.href === "#hire" ? "#services" : null;
+    const extra = pages.filter((p) => p.href === before);
+    return l.href === "#process" && pages.length ? extra : [...extra, l];
+  });
+  const links = eventName ? [{ href: "#event", label: eventLabel }, ...sections] : sections;
   const promo = eventName ? { href: "#event", label: eventLabel } : { href: "#hire", label: "Hire the space" };
   const [open, setOpen] = useState(false);
   const { open: openCalendly } = useCalendly();
@@ -51,18 +52,12 @@ export function SiteChrome({
       <header className={pages.length ? "site-header has-pages" : "site-header"} data-header>
         <Wordmark />
         <nav className="desktop-nav" aria-label="Primary navigation">
-          {links.map((l) =>
-            l.href.startsWith("/") ? (
-              <Link key={l.href} href={l.href}>
-                {l.label}
-              </Link>
-            ) : (
-              // Plain anchors: the scroll engine handles these.
-              <a key={l.href} href={l.href}>
-                {l.label}
-              </a>
-            ),
-          )}
+          {links.map((l) => (
+            // Plain anchors: the scroll engine handles these.
+            <a key={l.href} href={l.href}>
+              {l.label}
+            </a>
+          ))}
         </nav>
         <div className="header-ctas">
           <MLink href={promo.href} icon={<CalendarIcon />}>
@@ -100,23 +95,14 @@ export function SiteChrome({
             <Wordmark menuClose onClick={close} />
           </div>
           <nav className="mm-nav" aria-label="Primary">
-            {links.map((l, i) => {
-              const inner = (
+            {links.map((l, i) => (
+              <a key={l.href} href={l.href} onClick={close}>
                 <span className="mm-linkin">
                   <em>{String(i + 1).padStart(2, "0")}</em>
                   {l.label}
                 </span>
-              );
-              return l.href.startsWith("/") ? (
-                <Link key={l.href} href={l.href} onClick={close}>
-                  {inner}
-                </Link>
-              ) : (
-                <a key={l.href} href={l.href} onClick={close}>
-                  {inner}
-                </a>
-              );
-            })}
+              </a>
+            ))}
           </nav>
           <div className="mm-foot">
             <div className="mm-ctas">

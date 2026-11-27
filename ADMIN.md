@@ -217,14 +217,15 @@ Run all of `supabase/009-public-content.sql` once, in the Supabase SQL editor.
 
 - **Services & pricing** (Website menu, admins): name, category, pricing (price on request, fixed,
   starting from, per hour, per day or package), add-ons, delivery time. A service appears on
-  `/services` only when **Show on the website** is Yes. "Price on request" stores no figure.
+  the website only when **Show on the website** is Yes. "Price on request" stores no figure.
 - **Portfolio** (Work menu, everyone): staff add a piece and **Send for approval**; only an admin can
   publish it, and only with a cover picture and the client's agreement. Staff cannot change or delete a
   published piece. To send one back, set it to Draft and write a review note. Today shows admins how
   many are waiting.
 - **Testimonials** (Website menu, admins): published only when the person agreed to be quoted.
-- **Website:** published work is at `/work`, services at `/services`, testimonials on both. The home
-  page links to a page only once it has something on it. Changes show at once.
+- **Website:** the home page has a **Work** section (published pieces, then testimonials) and a
+  **Services** section, each running sideways: scroll, swipe, or use the arrows. A section and its menu
+  link appear only once it has something in it. Changes show at once.
 - **Enquiries:** the contact form ends with an optional step for service, budget and preferred date.
   "Enquire" on a service fills in the service. Turning an enquiry into a project carries these over.
 

@@ -8,7 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { gsap } from "@/lib/motion/gsap";
 import { CONTACT_STEP_FIELDS, contactSchema, type ContactValues } from "@/lib/schemas";
 import { submitLead } from "@/lib/lead";
-import { ENQUIRY_TYPE_EVENT, type EnquiryType } from "@/lib/enquiry-intent";
+import { ENQUIRY_TYPE_EVENT, SERVICE_EVENT, type EnquiryType } from "@/lib/enquiry-intent";
 import { ENQUIRY_TYPES, FALLBACK_ERROR, PREFERRED_CONTACT, SITE } from "@/lib/content";
 import { telHref, type SectionValues } from "@/lib/site-content";
 import {
@@ -80,13 +80,16 @@ export function ContactSection({
     return () => window.removeEventListener(ENQUIRY_TYPE_EVENT, onType);
   }, [setValue]);
 
-  // "Enquire" on the Services page arrives with ?service=…: fill in what is already known.
+  // "Enquire" on a service fills in what is already known.
   useEffect(() => {
-    const asked = new URLSearchParams(window.location.search).get("service");
-    const match = services.find((s) => s.name === asked);
-    if (!match) return;
-    setValue("service", match.name);
-    setValue("enquiry", TOPIC[match.category] ?? "Something else");
+    const onService = (e: Event) => {
+      const match = services.find((s) => s.name === (e as CustomEvent<string>).detail);
+      if (!match) return;
+      setValue("service", match.name);
+      setValue("enquiry", TOPIC[match.category] ?? "Something else");
+    };
+    window.addEventListener(SERVICE_EVENT, onService);
+    return () => window.removeEventListener(SERVICE_EVENT, onService);
   }, [services, setValue]);
 
   async function go(delta: 1 | -1) {

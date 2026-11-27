@@ -56,7 +56,7 @@ async function Portfolio({ searchParams }: { searchParams: Search }) {
         }
         actions={
           <>
-            <Link href="/work" target="_blank" className={buttonVariants({ variant: "outline" })}>
+            <Link href="/#work" target="_blank" className={buttonVariants({ variant: "outline" })}>
               View on site
             </Link>
             {publisher ? (

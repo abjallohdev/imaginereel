@@ -6,7 +6,7 @@ import "@/styles/site.css";
 import "@/styles/overrides.css";
 import "@/styles/legal.css";
 import "@/styles/type.css";
-import "@/styles/showcase.css";
+import "@/styles/rail.css";
 import { SITE } from "@/lib/content";
 import { getSiteContent } from "@/lib/current-content";
 

@@ -35,7 +35,7 @@ async function Testimonials() {
         description="Client words for the website, published only with their agreement."
         actions={
           <>
-            <Link href="/work" target="_blank" className={buttonVariants({ variant: "outline" })}>
+            <Link href="/#work" target="_blank" className={buttonVariants({ variant: "outline" })}>
               View on site
             </Link>
             <RecordDialog name="testimonial" options={{ project_id: choices }} trigger={<Button />}>

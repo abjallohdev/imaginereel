@@ -9,6 +9,7 @@ import { CineSection } from "@/components/site/cine-section";
 import { EventPopup } from "@/components/site/event-popup";
 import { EventSection } from "@/components/site/event-section";
 import { HireSection } from "@/components/site/hire-section";
+import { ServicesSection, WorkSection } from "@/components/site/rail-sections";
 import { ContactSection } from "@/components/forms/contact-section";
 import { SITE } from "@/lib/content";
 import { getSiteContent } from "@/lib/current-content";
@@ -41,12 +42,33 @@ export default async function Home() {
   const [event, content, showcase] = await Promise.all([getCurrentEvent(), getSiteContent(), getShowcase()]);
   const { email, location } = content.contact;
 
-  // The event takes chapter 01 when there is one; the rest number on from there.
-  const first = event ? 2 : 1;
-  const num = (i: number) => String(first + i).padStart(2, "0");
+  const hasWork = showcase.work.length + showcase.testimonials.length > 0;
+  const hasServices = showcase.services.length > 0;
+
+  // Sections are numbered in the order they appear; the event takes 01 when there is one.
+  let count = event ? 1 : 0;
+  const num = () => String(++count).padStart(2, "0");
+  const cine = ([key, title]: (typeof CHAPTERS)[number]) => {
+    const c = content[key];
+    return (
+      <CineSection
+        key={key}
+        id={key}
+        plate={{ num: num(), title }}
+        image={{ src: c.image, alt: c.alt, mobilePos: `${c.focus} center` }}
+        eyebrow={c.eyebrow}
+        heading={[c.line1, c.line2]}
+        lede={c.lede}
+        centered={key === "process"}
+        figs={key === "process" ? toLines(c.steps).map((label, n) => ({ value: String(n + 1), label })) : undefined}
+      />
+    );
+  };
+  const [film, sound, stills, process_] = CHAPTERS;
+
   const pages = [
-    ...(showcase.work.length ? [{ href: "/work" as const, label: "Work" }] : []),
-    ...(showcase.services.length ? [{ href: "/services" as const, label: "Services" }] : []),
+    ...(hasWork ? [{ href: "#work" as const, label: "Work" }] : []),
+    ...(hasServices ? [{ href: "#services" as const, label: "Services" }] : []),
   ];
   return (
     <CalendlyProvider>
@@ -71,27 +93,11 @@ export default async function Home() {
             <Hero content={content.hero} event={event} />
             <EnquiryChapter content={content.enquiry} email={email} event={event} />
             {event ? <EventSection event={event} /> : null}
-            {CHAPTERS.map(([key, title], i) => {
-              const c = content[key];
-              return (
-                <CineSection
-                  key={key}
-                  id={key}
-                  plate={{ num: num(i), title }}
-                  image={{ src: c.image, alt: c.alt, mobilePos: `${c.focus} center` }}
-                  eyebrow={c.eyebrow}
-                  heading={[c.line1, c.line2]}
-                  lede={c.lede}
-                  centered={key === "process"}
-                  figs={
-                    key === "process"
-                      ? toLines(c.steps).map((label, n) => ({ value: String(n + 1), label }))
-                      : undefined
-                  }
-                />
-              );
-            })}
-            <HireSection num={num(CHAPTERS.length)} content={content.hire} />
+            {[film, sound, stills].map(cine)}
+            {hasWork ? <WorkSection num={num()} work={showcase.work} testimonials={showcase.testimonials} /> : null}
+            {cine(process_)}
+            {hasServices ? <ServicesSection num={num()} services={showcase.services} /> : null}
+            <HireSection num={num()} content={content.hire} />
             <ContactSection
               content={content.contact}
               services={showcase.services.map(({ name, category }) => ({ name, category }))}
