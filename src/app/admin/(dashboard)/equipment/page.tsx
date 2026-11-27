@@ -17,8 +17,8 @@ import type { Crew, Equipment, Loan, Maintenance, Project } from "@/lib/studio/t
 type Search = Promise<{ tab?: string }>;
 
 async function Gear({ searchParams }: { searchParams: Search }) {
-  const { supabase, role } = await requireMember();
-  const isAdmin = role === "admin";
+  const { supabase, can } = await requireMember();
+  const isAdmin = can("admin");
   const asked = (await searchParams).tab;
   const view = asked === "out" || asked === "maintenance" ? asked : "gear";
 
@@ -74,12 +74,10 @@ async function Gear({ searchParams }: { searchParams: Search }) {
               <Wrench />
               Maintenance
             </RecordDialog>
-            {isAdmin ? (
-              <RecordDialog name="equipment" trigger={<Button variant="outline" />}>
+            <RecordDialog name="equipment" trigger={<Button variant="outline" />}>
                 <Plus />
                 Add item
               </RecordDialog>
-            ) : null}
           </>
         }
       />

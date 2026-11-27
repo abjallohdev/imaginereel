@@ -3,15 +3,16 @@
  * the browser and again on the server, and which role may touch it.
  */
 import { z } from "zod";
+import type { Need } from "@/lib/admin/permissions";
 import { AGREEMENT_STATUSES, AGREEMENT_TYPES } from "./legal";
-import { SERVICES, SOURCES, STAGES } from "./pipeline";
+import { SERVICES, SOURCES, STAGES, WORK_STAGES } from "./pipeline";
 
 export type Option = { value: string; label: string };
 
 export type Field = {
   name: string;
   label: string;
-  type: "text" | "email" | "tel" | "url" | "textarea" | "select" | "date" | "datetime" | "money";
+  type: "text" | "email" | "tel" | "url" | "textarea" | "select" | "date" | "datetime" | "money" | "image";
   required?: boolean;
   max?: number;
   /** Fixed choices. Selects without these are filled by the page (rooms, projects …). */
@@ -23,10 +24,10 @@ export type Field = {
 type Entity = {
   label: string;
   table: string;
-  /** Only admins may create or edit. Staff otherwise can; only admins delete, unless below. */
-  adminOnly?: boolean;
-  /** Staff may delete these too: quick to get wrong, nothing depends on them. */
-  membersMayDelete?: boolean;
+  /** Who may add and edit: a part of the studio's work, or admins only. */
+  needs: Need;
+  /** The same people may delete these. Otherwise deleting is for admins. */
+  deleteWithEdit?: boolean;
   fields: Field[];
 };
 
@@ -46,13 +47,85 @@ export const FINANCE_KINDS: Option[] = [
   { value: "expense", label: "Expense (money spent)" },
 ];
 
+const yesNo: Option[] = [{ value: "true", label: "Yes" }, { value: "false", label: "No" }];
+/** Stored as true/false in the database, chosen as Yes/No in the form. */
+const BOOLEANS = ["active", "on_hold", "available", "featured", "client_cleared", "consent"];
+
+export const PRICING_MODELS: Option[] = [
+  { value: "quote", label: "Price on request" },
+  { value: "fixed", label: "Fixed price" },
+  { value: "starting_from", label: "Starting from" },
+  { value: "hourly", label: "Per hour" },
+  { value: "daily", label: "Per day" },
+  { value: "package", label: "Package" },
+];
+export const PORTFOLIO_STATUSES: Option[] = choices("draft", "in_review", "published");
+
+const stageChoice: Field = {
+  name: "stage",
+  label: "Stage",
+  type: "select",
+  options: [{ value: "", label: "Any time" }, ...WORK_STAGES],
+  half: true,
+};
+
 const notes: Field = { name: "notes", label: "Notes", type: "textarea", max: 2000 };
 
 export const ENTITIES = {
+  service: {
+    label: "service",
+    table: "services",
+    needs: "website",
+    deleteWithEdit: true,
+    fields: [
+      { name: "name", label: "Service name", type: "text", required: true, max: 120 },
+      { name: "category", label: "Category", type: "select", options: SERVICES, initial: "film", required: true, half: true },
+      { name: "available", label: "Show on the website", type: "select", options: yesNo, initial: "false", required: true, half: true },
+      { name: "description", label: "Description", type: "textarea", max: 600 },
+      { name: "pricing_model", label: "Pricing", type: "select", options: PRICING_MODELS, initial: "quote", required: true },
+      { name: "base_price", label: "Price (leave empty if on request)", type: "money", half: true },
+      { name: "currency", label: "Currency", type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })), initial: "SLE", required: true, half: true },
+      { name: "addons", label: "Add-ons, one per line", type: "textarea", max: 600 },
+      { name: "delivery_time", label: "Typical delivery time", type: "text", max: 80, half: true },
+      { name: "featured", label: "Highlight it", type: "select", options: yesNo, initial: "false", required: true, half: true },
+    ],
+  },
+  portfolio: {
+    label: "portfolio piece",
+    table: "portfolio_items",
+    needs: "portfolio",
+    fields: [
+      { name: "title", label: "Title", type: "text", required: true, max: 120 },
+      { name: "image_url", label: "Cover picture", type: "image", max: 500 },
+      { name: "category", label: "Category", type: "select", options: SERVICES, initial: "film", required: true, half: true },
+      { name: "client_credit", label: "Client credit (public)", type: "text", max: 120, half: true },
+      { name: "summary", label: "About the work (public)", type: "textarea", max: 600 },
+      { name: "video_url", label: "Link to watch or listen", type: "url", max: 500 },
+      { name: "project_id", label: "Project (internal)", type: "select" },
+      { name: "client_cleared", label: "Client agreed to show it", type: "select", options: yesNo, initial: "false", required: true, half: true },
+      { name: "status", label: "Status", type: "select", options: PORTFOLIO_STATUSES, initial: "draft", required: true, half: true },
+      { name: "featured", label: "Show first", type: "select", options: yesNo, initial: "false", required: true },
+      { name: "review_note", label: "Review note (internal)", type: "textarea", max: 500 },
+    ],
+  },
+  testimonial: {
+    label: "testimonial",
+    table: "testimonials",
+    needs: "website",
+    deleteWithEdit: true,
+    fields: [
+      { name: "quote", label: "What they said", type: "textarea", required: true, max: 500 },
+      { name: "author", label: "Name", type: "text", required: true, max: 80, half: true },
+      { name: "role", label: "Role or company", type: "text", max: 100, half: true },
+      { name: "project_id", label: "Project (internal)", type: "select" },
+      { name: "consent", label: "They agreed to be quoted", type: "select", options: yesNo, initial: "false", required: true, half: true },
+      { name: "status", label: "Status", type: "select", options: choices("draft", "published"), initial: "draft", required: true, half: true },
+    ],
+  },
   room: {
     label: "room",
     table: "rooms",
-    adminOnly: true,
+    needs: "admin",
     fields: [
       { name: "name", label: "Room name", type: "text", required: true, max: 60 },
       {
@@ -69,6 +142,7 @@ export const ENTITIES = {
   agreement: {
     label: "document",
     table: "agreements",
+    needs: "paperwork",
     fields: [
       { name: "type", label: "Type", type: "select", options: AGREEMENT_TYPES, initial: "talent_release", required: true, half: true },
       { name: "status", label: "Status", type: "select", options: AGREEMENT_STATUSES, initial: "needed", required: true, half: true },
@@ -87,6 +161,7 @@ export const ENTITIES = {
   client: {
     label: "client",
     table: "clients",
+    needs: "clients",
     fields: [
       { name: "name", label: "Client or company", type: "text", required: true, max: 120 },
       { name: "contact_person", label: "Contact person", type: "text", max: 120, half: true },
@@ -99,6 +174,7 @@ export const ENTITIES = {
   booking: {
     label: "booking",
     table: "bookings",
+    needs: "bookings",
     fields: [
       { name: "room_id", label: "Room", type: "select", required: true },
       { name: "status", label: "Status", type: "select", options: choices("confirmed", "tentative", "cancelled"), initial: "confirmed", required: true, half: true },
@@ -116,6 +192,7 @@ export const ENTITIES = {
   project: {
     label: "project",
     table: "projects",
+    needs: "projects",
     fields: [
       { name: "name", label: "Project name", type: "text", required: true, max: 120 },
       { name: "client_id", label: "Client", type: "select" },
@@ -124,12 +201,15 @@ export const ENTITIES = {
       { name: "on_hold", label: "On hold", type: "select", options: [{ value: "false", label: "No" }, { value: "true", label: "Yes" }], initial: "false", required: true, half: true },
       { name: "start_date", label: "Starts", type: "date", half: true },
       { name: "due_date", label: "Due", type: "date", half: true },
+      { name: "manager_id", label: "Project manager", type: "select" },
       { name: "description", label: "Brief", type: "textarea", max: 2000 },
+      { name: "objectives", label: "Objectives", type: "textarea", max: 2000 },
     ],
   },
   deliverable: {
     label: "deliverable",
     table: "deliverables",
+    needs: "work",
     fields: [
       { name: "title", label: "Deliverable", type: "text", required: true, max: 120 },
       { name: "status", label: "Status", type: "select", options: choices("pending", "in_progress", "in_review", "delivered", "approved"), initial: "pending", required: true, half: true },
@@ -141,17 +221,40 @@ export const ENTITIES = {
   task: {
     label: "task",
     table: "tasks",
+    needs: "work",
     fields: [
       { name: "title", label: "Task", type: "text", required: true, max: 120 },
       { name: "status", label: "Status", type: "select", options: choices("todo", "doing", "done"), initial: "todo", required: true, half: true },
       { name: "due_date", label: "Due", type: "date", half: true },
-      { name: "assignee", label: "Who", type: "text", max: 120 },
+      stageChoice,
+      { name: "crew_id", label: "Owner", type: "select", half: true },
+      { name: "assignee", label: "Or someone not on the crew list", type: "text", max: 120, half: true },
+    ],
+  },
+  member: {
+    label: "team member",
+    table: "project_members",
+    needs: "projects",
+    deleteWithEdit: true,
+    fields: [
+      { name: "crew_id", label: "Crew member", type: "select", required: true },
+      { name: "role", label: "Role on this project", type: "text", max: 80 },
+    ],
+  },
+  projectlink: {
+    label: "link",
+    table: "project_files",
+    needs: "work",
+    fields: [
+      { name: "title", label: "What it is", type: "text", required: true, max: 160 },
+      { name: "link", label: "Link", type: "url", required: true, max: 500 },
+      stageChoice,
     ],
   },
   crew: {
     label: "crew member",
     table: "crew",
-    adminOnly: true,
+    needs: "admin",
     fields: [
       { name: "name", label: "Name", type: "text", required: true, max: 120 },
       { name: "job", label: "Role", type: "text", max: 80 },
@@ -163,7 +266,7 @@ export const ENTITIES = {
   equipment: {
     label: "equipment",
     table: "equipment",
-    adminOnly: true,
+    needs: "kit",
     fields: [
       { name: "name", label: "Item", type: "text", required: true, max: 120 },
       { name: "category", label: "Category", type: "text", max: 60, half: true },
@@ -181,6 +284,7 @@ export const ENTITIES = {
   loan: {
     label: "check-out",
     table: "equipment_loans",
+    needs: "equipment",
     fields: [
       { name: "equipment_id", label: "Item", type: "select", required: true },
       { name: "crew_id", label: "Crew member", type: "select", half: true },
@@ -195,6 +299,7 @@ export const ENTITIES = {
   maintenance: {
     label: "maintenance job",
     table: "maintenance",
+    needs: "equipment",
     fields: [
       { name: "equipment_id", label: "Item", type: "select", required: true },
       { name: "kind", label: "Type", type: "select", options: choices("repair", "service", "inspection"), initial: "repair", required: true, half: true },
@@ -209,7 +314,8 @@ export const ENTITIES = {
   timeoff: {
     label: "time off",
     table: "crew_time_off",
-    membersMayDelete: true,
+    needs: "schedule",
+    deleteWithEdit: true,
     fields: [
       { name: "crew_id", label: "Crew member", type: "select", required: true },
       { name: "starts_on", label: "From", type: "date", required: true, half: true },
@@ -221,6 +327,7 @@ export const ENTITIES = {
   allocation: {
     label: "assignment",
     table: "allocations",
+    needs: "schedule",
     fields: [
       { name: "crew_id", label: "Crew member", type: "select" },
       { name: "equipment_id", label: "Equipment", type: "select" },
@@ -233,7 +340,8 @@ export const ENTITIES = {
   finance: {
     label: "money entry",
     table: "finance_entries",
-    adminOnly: true,
+    needs: "money",
+    deleteWithEdit: true,
     fields: [
       { name: "kind", label: "Type", type: "select", options: FINANCE_KINDS, initial: "income", required: true },
       { name: "amount", label: "Amount", type: "money", required: true, half: true },
@@ -260,6 +368,7 @@ const PATTERNS: Partial<Record<Field["type"], [RegExp, string]>> = {
   money: [/^\d{1,11}(\.\d{1,2})?$/, "Enter a number such as 1500 or 1500.50"],
   email: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a valid email"],
   url: [/^https?:\/\/\S+$/, "Start the link with http:// or https://"],
+  image: [/^https?:\/\/\S+$/, "Upload a picture"],
   tel: [/^[+\d][\d\s()+-]{5,}$/, "Enter a valid phone number"],
 };
 
@@ -296,6 +405,12 @@ export function schemaFor(name: EntityName) {
     if (v.started_on && v.expected_back && v.expected_back < v.started_on) issue("expected_back", "Before it started");
     if (name === "agreement" && v.status === "signed" && !v.signed_on) issue("signed_on", "When was it signed?");
     if (v.starts_on && v.expires_on && v.expires_on < v.starts_on) issue("expires_on", "Before it starts");
+    if (name === "service" && v.pricing_model !== "quote" && !v.base_price) issue("base_price", "Enter the price, or choose price on request");
+    if (name === "portfolio" && v.status === "published") {
+      if (v.client_cleared !== "true") issue("client_cleared", "The client must agree first");
+      if (!v.image_url) issue("image_url", "A published piece needs a picture");
+    }
+    if (name === "testimonial" && v.status === "published" && v.consent !== "true") issue("consent", "They must agree first");
     if (name === "loan" && Boolean(v.crew_id) === Boolean(v.holder)) {
       issue("holder", "Choose a crew member or type a name, not both");
     }
@@ -313,7 +428,7 @@ export function toRow(name: EntityName, values: Values) {
       if (v === "") return [f.name, null];
       if (f.type === "datetime") return [f.name, `${v}:00.000Z`];
       if (f.type === "money") return [f.name, Number(v)];
-      if (f.name === "active" || f.name === "on_hold") return [f.name, v === "true"];
+      if (BOOLEANS.includes(f.name)) return [f.name, v === "true"];
       return [f.name, v];
     }),
   );

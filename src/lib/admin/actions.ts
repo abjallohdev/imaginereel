@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireAdmin } from "./auth";
+import { requireAdmin, requireArea } from "./auth";
 import { supabaseConfig } from "./config";
 import { leadUpdateSchema, loginSchema, type LeadUpdate, type LoginValues } from "./schemas";
 import { sessionClient } from "./supabase";
@@ -27,7 +27,7 @@ export async function signOut() {
 }
 
 export async function updateLead(id: string, values: LeadUpdate): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("leads");
   const parsed = leadUpdateSchema.safeParse(values);
   if (!z.uuid().safeParse(id).success || !parsed.success) return { error: "Invalid input." };
 
@@ -52,7 +52,7 @@ export async function deleteLead(id: string): Promise<Result> {
  * opens a project for them at the Lead stage.
  */
 export async function convertLead(id: string, withProject: boolean): Promise<Result & { clientId?: string }> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("leads");
   if (!z.uuid().safeParse(id).success) return { error: "Invalid input." };
 
   const { data: lead } = await supabase.from("leads").select("*").eq("id", id).maybeSingle();
@@ -81,11 +81,19 @@ export async function convertLead(id: string, withProject: boolean): Promise<Res
   }
 
   if (withProject) {
+    // The chosen service tells us the kind of work, if it is still on the list.
+    const { data: asked } = lead.service
+      ? await supabase.from("services").select("category").eq("name", lead.service).limit(1)
+      : { data: null };
     const { error } = await supabase.from("projects").insert({
-      name: `${lead.enquiry || "Enquiry"} – ${lead.name}`.slice(0, 120),
+      name: `${lead.service || lead.enquiry || "Enquiry"} – ${lead.name}`.slice(0, 120),
       client_id: clientId,
       stage: "lead",
-      description: lead.message || null,
+      service: asked?.[0]?.category ?? null,
+      start_date: lead.preferred_date ?? null,
+      description:
+        [lead.message, lead.budget && `Estimated budget: ${lead.budget}`].filter(Boolean).join("\n\n").slice(0, 2000) ||
+        null,
     });
     if (error) return { error: "The client was saved, but the project couldn’t be created." };
   }

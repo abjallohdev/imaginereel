@@ -6,7 +6,7 @@ import { PayoutDialog } from "@/components/billing/payout-controls";
 import { BillingSetup } from "@/components/billing/setup-notice";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { priceAssignment } from "@/lib/billing/owed";
 import type { CrewRate, Payout } from "@/lib/billing/types";
 import { readAll } from "@/lib/studio/data";
@@ -19,7 +19,7 @@ const TABS = ["pay", "schedule", "paid", "rates"] as const;
 type Search = Promise<{ tab?: string }>;
 
 async function Payouts({ searchParams }: { searchParams: Search }) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const asked = (await searchParams).tab;
   const view = TABS.find((t) => t === asked) ?? "pay";
 

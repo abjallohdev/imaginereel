@@ -108,6 +108,13 @@
   .desktop-nav { grid-column: 2 / 4; justify-self: end; }
 }
 
+.desktop-nav a { white-space: nowrap; }
+/* With Work and Services in the header, the buttons give way a little sooner. */
+@media (min-width: 1280px) and (max-width: 1379px) {
+  .site-header.has-pages .header-ctas { display: none; }
+  .site-header.has-pages .desktop-nav { grid-column: 2 / 4; justify-self: end; }
+}
+
 /* Space hire call-to-action. */
 .hire-cta {
   display: inline-block;

@@ -9,17 +9,23 @@ import {
   HandCoins,
   History,
   ImageIcon,
+  Images,
   Inbox,
+  ListChecks,
+  MessageSquareQuote,
   LayoutDashboard,
   Sun,
+  Tags,
   UserCog,
   Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { allows, type Need, type Role } from "./permissions";
 
-export type NavItem = { label: string; href: string; icon: LucideIcon };
-export type NavGroup = { label?: string; adminOnly?: boolean; items: NavItem[] };
+/** `needs` limits who sees the entry; without it, everyone on the team does. */
+export type NavItem = { label: string; href: string; icon: LucideIcon; needs?: Need };
+export type NavGroup = { label?: string; items: NavItem[] };
 
 /**
  * The dashboard's map, grouped by the job being done. The sidebar and the breadcrumbs are both
@@ -32,8 +38,10 @@ export const NAV: NavGroup[] = [
     label: "Work",
     items: [
       { label: "Projects", href: "/admin/projects", icon: Clapperboard },
+      { label: "Tasks", href: "/admin/tasks", icon: ListChecks },
       { label: "Clients", href: "/admin/clients", icon: Building2 },
       { label: "Contracts & releases", href: "/admin/legal", icon: FileSignature },
+      { label: "Portfolio", href: "/admin/portfolio", icon: Images },
     ],
   },
   {
@@ -46,32 +54,38 @@ export const NAV: NavGroup[] = [
   },
   {
     label: "Money",
-    adminOnly: true,
     items: [
-      { label: "Quotes & invoices", href: "/admin/billing", icon: FileText },
-      { label: "Crew payouts", href: "/admin/payouts", icon: HandCoins },
-      { label: "Finance", href: "/admin/finance", icon: Wallet },
+      { label: "Quotes & invoices", href: "/admin/billing", icon: FileText, needs: "money" },
+      { label: "Crew payouts", href: "/admin/payouts", icon: HandCoins, needs: "money" },
+      { label: "Finance", href: "/admin/finance", icon: Wallet, needs: "money" },
     ],
   },
   {
     label: "Website",
-    adminOnly: true,
     items: [
-      { label: "Overview", href: "/admin/website", icon: LayoutDashboard },
-      { label: "Enquiries", href: "/admin/enquiries", icon: Inbox },
-      { label: "Events", href: "/admin/events", icon: CalendarCog },
-      { label: "Pages & images", href: "/admin/content", icon: ImageIcon },
+      { label: "Overview", href: "/admin/website", icon: LayoutDashboard, needs: "leads" },
+      { label: "Enquiries", href: "/admin/enquiries", icon: Inbox, needs: "leads" },
+      { label: "Services & pricing", href: "/admin/services", icon: Tags, needs: "website" },
+      { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote, needs: "website" },
+      { label: "Events", href: "/admin/events", icon: CalendarCog, needs: "website" },
+      { label: "Pages & images", href: "/admin/content", icon: ImageIcon, needs: "website" },
     ],
   },
   {
     label: "Settings",
-    adminOnly: true,
     items: [
-      { label: "Staff", href: "/admin/team", icon: UserCog },
-      { label: "Activity log", href: "/admin/activity", icon: History },
+      { label: "Staff", href: "/admin/team", icon: UserCog, needs: "admin" },
+      { label: "Activity log", href: "/admin/activity", icon: History, needs: "admin" },
     ],
   },
 ];
+
+/** The map as one person sees it: entries they can't use, and groups left empty, are gone. */
+export function navFor(role: Role) {
+  return NAV.map((group) => ({ ...group, items: group.items.filter((i) => !i.needs || allows(role, i.needs)) })).filter(
+    (group) => group.items.length,
+  );
+}
 
 /** The entry a path belongs to: "/admin/projects/123" is under Projects. */
 export function findNav(pathname: string) {

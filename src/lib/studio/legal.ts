@@ -1,3 +1,4 @@
+import { UNDERWAY } from "./pipeline";
 import { addDays, dayMonth, isoDay } from "./dates";
 import type { Project } from "./types";
 
@@ -70,7 +71,7 @@ export function legalReminders(rows: Agreement[], projects: Pick<Project, "id" |
       if (project?.stage === "lost" || standing === "cancelled") return [];
       if (standing === "expired") return [{ id: a.id, title: a.title, detail: `Expired ${dayMonth(a.expires_on!)}`, late: true }];
       if (standing === "expiring") return [{ id: a.id, title: a.title, detail: `Expires ${dayMonth(a.expires_on!)}`, late: false }];
-      const underway = project && ["booked", "production", "post", "delivered"].includes(project.stage);
+      const underway = project && UNDERWAY.includes(project.stage);
       if (underway && standing !== "signed") {
         return [{ id: a.id, title: a.title, detail: `Not signed yet · ${project.name}`, late: true }];
       }

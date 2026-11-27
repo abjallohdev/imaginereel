@@ -10,7 +10,7 @@ import { Empty, Tag, words } from "@/components/studio/bits";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { editorData } from "@/lib/billing/load";
 import { docTitle, standing, type Doc } from "@/lib/billing/types";
 import { readAll } from "@/lib/studio/data";
@@ -21,7 +21,7 @@ import type { FinanceEntry } from "@/lib/studio/types";
 type Params = Promise<{ id: string }>;
 
 async function Document({ params }: { params: Params }) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const { data } = await supabase.from("documents").select("*").eq("id", id).maybeSingle();

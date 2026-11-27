@@ -17,8 +17,8 @@ const TABS = ["all", "missing", "expiring"] as const;
 type Search = Promise<{ tab?: string }>;
 
 async function Legal({ searchParams }: { searchParams: Search }) {
-  const { supabase, role } = await requireMember();
-  const isAdmin = role === "admin";
+  const { supabase, role, can } = await requireMember();
+  const isAdmin = can("admin");
   const asked = (await searchParams).tab;
   const view = TABS.find((t) => t === asked) ?? "all";
 

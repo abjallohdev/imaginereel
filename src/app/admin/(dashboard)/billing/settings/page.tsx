@@ -3,11 +3,11 @@ import { PageHeader } from "@/components/admin/page-header";
 import { SettingsForm } from "@/components/billing/settings-form";
 import { BillingSetup } from "@/components/billing/setup-notice";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import type { Settings } from "@/lib/billing/types";
 
 async function BillingDetails() {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const { data } = await supabase.from("billing_settings").select("*").maybeSingle();
   if (!data) return <BillingSetup />;
   const s = data as Settings;

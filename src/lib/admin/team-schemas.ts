@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const ROLES = ["staff", "admin"] as const;
+import { ROLES } from "./permissions";
 
 export const memberSchema = z.object({
   name: z.string().trim().min(1, "Enter their name").max(80),

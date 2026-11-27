@@ -4,13 +4,13 @@ import { z } from "zod";
 import { EventForm } from "@/components/admin/event-form";
 import { PageHeader } from "@/components/admin/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { eventTitle, fromRow, longDate, toValues, type EventRow } from "@/lib/events";
 
 type Params = Promise<{ id: string }>;
 
 async function EditEvent({ params }: { params: Params }) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("website");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 

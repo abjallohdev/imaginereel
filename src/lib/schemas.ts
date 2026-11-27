@@ -47,6 +47,11 @@ export const contactSchema = z.object({
   preferred: z.enum(PREFERRED_CONTACT, { message: "Choose one" }),
   enquiry: z.enum(ENQUIRY_TYPES, { message: "Choose a topic" }),
   message: z.string().trim().min(1, "Please tell us how we can help").max(2000),
+  service: z.string().max(120),
+  budget: z.string().trim().max(60, "Please keep this short"),
+  preferredDate: z
+    .string()
+    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Please pick a date"),
   website,
 });
 
@@ -57,6 +62,7 @@ export const CONTACT_STEP_FIELDS: ReadonlyArray<ReadonlyArray<keyof ContactValue
   ["name", "email"],
   ["phone", "preferred"],
   ["enquiry", "message"],
+  ["service", "budget", "preferredDate"],
 ];
 
 /** Payload accepted by POST /api/lead (client attribution rides along). */
@@ -68,6 +74,9 @@ export const leadSchema = z.object({
   preferred: z.string().max(40).optional(),
   enquiry: z.string().max(80).optional(),
   message: z.string().max(2000).optional(),
+  service: z.string().trim().max(120).optional(),
+  budget: z.string().trim().max(60).optional(),
+  preferred_date: z.iso.date().optional(),
   website: z.string().max(200).optional().default(""),
   utm_source: z.string().max(200).optional().default(""),
   utm_medium: z.string().max(200).optional().default(""),

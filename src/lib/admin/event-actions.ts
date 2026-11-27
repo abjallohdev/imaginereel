@@ -4,7 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { EVENT_CACHE_TAG } from "@/lib/current-event";
 import { eventSchema, toRow, type EventValues } from "@/lib/events";
-import { requireAdmin } from "./auth";
+import { requireArea } from "./auth";
 import { storeImage } from "./upload";
 
 /** Make the website and the dashboard show the change straight away. */
@@ -14,7 +14,7 @@ function refresh() {
 }
 
 export async function saveEvent(id: string | null, values: EventValues): Promise<{ id?: string; error?: string }> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("website");
   const parsed = eventSchema.safeParse(values);
   if (!parsed.success || (id !== null && !z.uuid().safeParse(id).success)) {
     return { error: "Please check the highlighted fields." };
@@ -30,7 +30,7 @@ export async function saveEvent(id: string | null, values: EventValues): Promise
 }
 
 export async function deleteEvent(id: string): Promise<{ error?: string }> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("website");
   if (!z.uuid().safeParse(id).success) return { error: "Invalid input." };
 
   const { data, error } = await supabase.from("events").delete().eq("id", id).select("id");
@@ -40,6 +40,6 @@ export async function deleteEvent(id: string): Promise<{ error?: string }> {
 }
 
 export async function uploadEventImage(form: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("website");
   return storeImage(supabase, "event-media", form);
 }

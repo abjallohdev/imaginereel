@@ -13,6 +13,7 @@ import { ContactSection } from "@/components/forms/contact-section";
 import { SITE } from "@/lib/content";
 import { getSiteContent } from "@/lib/current-content";
 import { getCurrentEvent } from "@/lib/current-event";
+import { getShowcase } from "@/lib/current-showcase";
 import { eventTitle, type SiteEvent } from "@/lib/events";
 import { toLines, type SectionKey } from "@/lib/site-content";
 
@@ -37,12 +38,16 @@ const eventJsonLd = (event: SiteEvent) => ({
 });
 
 export default async function Home() {
-  const [event, content] = await Promise.all([getCurrentEvent(), getSiteContent()]);
+  const [event, content, showcase] = await Promise.all([getCurrentEvent(), getSiteContent(), getShowcase()]);
   const { email, location } = content.contact;
 
   // The event takes chapter 01 when there is one; the rest number on from there.
   const first = event ? 2 : 1;
   const num = (i: number) => String(first + i).padStart(2, "0");
+  const pages = [
+    ...(showcase.work.length ? [{ href: "/work" as const, label: "Work" }] : []),
+    ...(showcase.services.length ? [{ href: "/services" as const, label: "Services" }] : []),
+  ];
   return (
     <CalendlyProvider>
       <Analytics />
@@ -54,7 +59,12 @@ export default async function Home() {
         />
       ) : null}
       <Preloader />
-      <SiteChrome eventName={event ? eventTitle(event) : null} location={location} email={email} />
+      <SiteChrome
+        eventName={event ? eventTitle(event) : null}
+        location={location}
+        email={email}
+        pages={pages}
+      />
       <div id="smooth-wrapper">
         <div id="smooth-content">
           <main id="top">
@@ -82,7 +92,10 @@ export default async function Home() {
               );
             })}
             <HireSection num={num(CHAPTERS.length)} content={content.hire} />
-            <ContactSection content={content.contact} />
+            <ContactSection
+              content={content.contact}
+              services={showcase.services.map(({ name, category }) => ({ name, category }))}
+            />
           </main>
         </div>
       </div>

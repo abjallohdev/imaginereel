@@ -1,12 +1,13 @@
 import "server-only";
 import { randomInt } from "node:crypto";
+import { isAdminRole, ROLES, toRole, type Role } from "./permissions";
 import { serviceClient } from "./supabase";
 
 export type Member = {
   id: string;
   email: string;
   name: string;
-  role: "admin" | "staff";
+  role: Role;
   lastSignIn: string | null;
 };
 
@@ -40,11 +41,11 @@ export async function listMembers(): Promise<{ members: Member[]; failed: boolea
         id: row.user_id,
         email: user?.email ?? "",
         name: String(user?.user_metadata?.full_name ?? ""),
-        role: row.role === "staff" ? "staff" : "admin",
+        role: row.role === undefined ? "super_admin" : toRole(row.role),
         lastSignIn: user?.last_sign_in_at ?? null,
       };
     })
-    .sort((a, b) => a.role.localeCompare(b.role) || (a.name || a.email).localeCompare(b.name || b.email));
+    .sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role) || (a.name || a.email).localeCompare(b.name || b.email));
   return { members, failed: false };
 }
 
@@ -53,4 +54,15 @@ export function temporaryPassword() {
   const alphabet = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const block = () => Array.from({ length: 5 }, () => alphabet[randomInt(alphabet.length)]).join("");
   return [block(), block(), block()].join("-");
+}
+
+/**
+ * Only a Super Admin may create or touch admin-level accounts. Before 011-roles.sql there is no
+ * Super Admin yet, so the existing admins keep that power.
+ */
+export async function isTopLevel(role: Role) {
+  if (role === "super_admin") return true;
+  if (!isAdminRole(role)) return false;
+  const { data, error } = await teamClient().from("admins").select("user_id").eq("role", "super_admin").limit(1);
+  return !error && data.length === 0;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/components/admin/permissions-provider";
 import { useState } from "react";
 import { Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { returnItem } from "@/lib/studio/actions";
 
 export function CheckIn({ loanId, item, size = "sm" }: { loanId: string; item: string; size?: "sm" | "default" }) {
+  const can = useCan();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const [damaged, setDamaged] = useState(false);
@@ -25,6 +27,8 @@ export function CheckIn({ loanId, item, size = "sm" }: { loanId: string; item: s
     if (result.error) return setProblem(result.error);
     setOpen(false);
   }
+
+  if (!can("equipment")) return null;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

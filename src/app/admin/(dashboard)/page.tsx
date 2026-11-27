@@ -45,8 +45,10 @@ function Panel({ title, note, empty, children }: { title: string; note?: string;
 }
 
 async function Today() {
-  const { supabase, role } = await requireMember();
-  const isAdmin = role === "admin";
+  const { supabase, can } = await requireMember();
+  const seesMoney = can("money");
+  const seesLeads = can("leads");
+  const publishes = can("website");
   const today = isoDay(new Date());
   const start = parseDay(today)!;
   const weekEnd = addDays(start, 8);
@@ -54,7 +56,7 @@ async function Today() {
   const upcoming = <T,>(table: string) =>
     readAll<T>(supabase, table, "starts_at", (q) => q.lt("starts_at", weekEnd.toISOString()).gt("ends_at", start.toISOString()));
 
-  const [bookings, allocations, rooms, crew, kit, projects, deliverables, tasks, finance, fresh, invoices, loans, paperwork] = await Promise.all([
+  const [bookings, allocations, rooms, crew, kit, projects, deliverables, tasks, finance, fresh, invoices, loans, paperwork, awaiting] = await Promise.all([
     upcoming<Booking>("bookings"),
     upcoming<Allocation>("allocations"),
     readAll<Room>(supabase, "rooms", "name"),
@@ -64,14 +66,17 @@ async function Today() {
     readAll<Deliverable>(supabase, "deliverables", "due_date", (q) => q.lte("due_date", soon)),
     readAll<Task>(supabase, "tasks", "due_date", (q) => q.lte("due_date", soon)),
     // Money and enquiries are only asked for on behalf of admins.
-    isAdmin ? readAll<FinanceEntry>(supabase, "finance_entries", "entry_date") : { rows: [] as FinanceEntry[], failed: false },
-    isAdmin ? supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "new") : { count: 0 },
-    isAdmin
+    seesMoney ? readAll<FinanceEntry>(supabase, "finance_entries", "entry_date") : { rows: [] as FinanceEntry[], failed: false },
+    seesLeads ? supabase.from("leads").select("id", { count: "exact", head: true }).eq("status", "new") : { count: 0 },
+    seesMoney
       ? readAll<Doc>(supabase, "documents", "due_date", (q) => q.eq("kind", "invoice").eq("status", "sent").lt("due_date", today))
       : { rows: [] as Doc[], failed: false },
     readAll<Loan>(supabase, "equipment_loans", "out_at", (q) => q.is("returned_at", null)),
     // Row-level security gives staff only releases, permits and licences.
     readAll<Agreement>(supabase, "agreements", "title"),
+    publishes
+      ? supabase.from("portfolio_items").select("id", { count: "exact", head: true }).eq("status", "in_review")
+      : { count: 0 },
   ]);
   if (bookings.failed || rooms.failed) return <SetupNotice />;
 
@@ -110,7 +115,7 @@ async function Today() {
     { label: "Bookings today", value: todays.length, href: "/admin/calendar" },
     { label: "Overdue deliverables", value: due.filter((d) => d.due_date! < today).length, href: "/admin/projects", warn: true },
     { label: "Tasks due this week", value: todo.length, href: "/admin/projects" },
-    ...(isAdmin ? [{ label: "New enquiries", value: fresh.count ?? 0, href: "/admin/enquiries?status=new" }] : []),
+    ...(seesLeads ? [{ label: "New enquiries", value: fresh.count ?? 0, href: "/admin/enquiries?status=new" }] : []),
   ];
 
   return (
@@ -120,14 +125,16 @@ async function Today() {
         title="Today"
         description={dayName(start)}
         actions={
-          <Link href={`/admin/calendar?day=${today}`} className={buttonVariants()}>
-            <Plus />
-            Book a room
-          </Link>
+          can("bookings") ? (
+            <Link href={`/admin/calendar?day=${today}`} className={buttonVariants()}>
+              <Plus />
+              Book a room
+            </Link>
+          ) : null
         }
       />
       <div className="grid min-w-0 gap-6 p-4 md:p-6">
-        <div className={`grid grid-cols-2 gap-4 ${isAdmin ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
+        <div className={`grid grid-cols-2 gap-4 ${seesLeads ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
           {stats.map((s) => (
             <Link key={s.label} href={s.href}>
               <Card className="h-full hover:ring-2 hover:ring-(--gold)">
@@ -139,6 +146,12 @@ async function Today() {
             </Link>
           ))}
         </div>
+
+        {awaiting.count ? (
+          <Link href="/admin/portfolio?status=in_review" className="rounded-lg border bg-card px-4 py-3 text-sm hover:bg-muted">
+            {awaiting.count === 1 ? "1 portfolio piece is" : `${awaiting.count} portfolio pieces are`} waiting for your approval →
+          </Link>
+        ) : null}
 
         <section className="grid gap-3">
           <h2 className="text-sm font-medium text-muted-foreground">In the studio</h2>
@@ -181,10 +194,10 @@ async function Today() {
             {todo.map((t) => (
               <Row
                 key={t.id}
-                href={`/admin/projects/${t.project_id}`}
+                href={`/admin/projects/${t.project_id}?tab=workflow`}
                 title={t.title}
                 late={t.due_date! < today}
-                detail={[`${dueLabel(t.due_date!)} ${dayName(t.due_date!)}`, t.assignee, names.get(t.project_id)].filter(Boolean).join(" · ")}
+                detail={[`${dueLabel(t.due_date!)} ${dayName(t.due_date!)}`, t.crew_id ? names.get(t.crew_id) : t.assignee, names.get(t.project_id)].filter(Boolean).join(" · ")}
                 aside={<Tag value={t.status} />}
               />
             ))}
@@ -206,7 +219,7 @@ async function Today() {
           </Panel>
           </div>
         </section>
-        {isAdmin ? (
+        {seesMoney ? (
         <section className="grid gap-3">
           <h2 className="text-sm font-medium text-muted-foreground">Money</h2>
           <div className="grid items-start gap-4 lg:grid-cols-2">

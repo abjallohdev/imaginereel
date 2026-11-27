@@ -2,11 +2,11 @@ import { Suspense } from "react";
 import { EventForm } from "@/components/admin/event-form";
 import { PageHeader } from "@/components/admin/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { emptyEvent } from "@/lib/events";
 
 async function NewEvent() {
-  await requireAdmin();
+  await requireArea("website");
   return (
     <>
       <PageHeader

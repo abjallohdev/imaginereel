@@ -8,7 +8,7 @@ import { BillingSetup } from "@/components/billing/setup-notice";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { standing, type Doc } from "@/lib/billing/types";
 import { readAll } from "@/lib/studio/data";
 import { dayMonth, isoDay } from "@/lib/studio/dates";
@@ -19,7 +19,7 @@ import type { Client, FinanceEntry } from "@/lib/studio/types";
 type Search = Promise<{ tab?: string }>;
 
 async function Billing({ searchParams }: { searchParams: Search }) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const kind = (await searchParams).tab === "quotes" ? "quote" : "invoice";
   const [docs, clients, payments] = await Promise.all([
     readAll<Doc>(supabase, "documents", "created_at"),

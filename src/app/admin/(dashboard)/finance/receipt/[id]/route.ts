@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 
 /** Opens an expense receipt through a link that works for one minute. */
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) return new Response("Not found", { status: 404 });
 

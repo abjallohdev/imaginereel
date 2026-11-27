@@ -14,7 +14,7 @@ import { requireMember } from "@/lib/admin/auth";
 import { readAll } from "@/lib/studio/data";
 import { dayMonth, isoDay } from "@/lib/studio/dates";
 import { stageRank } from "@/lib/studio/pipeline";
-import type { Client, Deliverable, Project, Task } from "@/lib/studio/types";
+import type { Client, Crew, Deliverable, Project, Task } from "@/lib/studio/types";
 
 const VIEWS = ["board", "list", "calendar"] as const;
 type Search = Promise<{ view?: string; month?: string }>;
@@ -26,11 +26,12 @@ async function Projects({ searchParams }: { searchParams: Search }) {
   const params = await searchParams;
   const view = VIEWS.find((v) => v === params.view) ?? "board";
 
-  const [projects, deliverables, tasks, clients] = await Promise.all([
+  const [projects, deliverables, tasks, clients, crew] = await Promise.all([
     readAll<Project>(supabase, "projects", "name"),
     readAll<Deliverable>(supabase, "deliverables", "created_at"),
     readAll<Task>(supabase, "tasks", "created_at"),
     readAll<Client>(supabase, "clients", "name"),
+    readAll<Crew>(supabase, "crew", "name"),
   ]);
   // No clients table means 005-crm.sql hasn't been run, and stages don't exist yet.
   if (projects.failed || clients.failed) return <SetupNotice />;
@@ -39,7 +40,10 @@ async function Projects({ searchParams }: { searchParams: Search }) {
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? "") ? params.month! : today.slice(0, 7);
   const clientName = new Map(clients.rows.map((c) => [c.id, c.name]));
   const nameOf = (p: Project) => (p.client_id ? (clientName.get(p.client_id) ?? "") : "");
-  const options = { client_id: clients.rows.map((c) => ({ value: c.id, label: c.name })) };
+  const options = {
+    client_id: clients.rows.map((c) => ({ value: c.id, label: c.name })),
+    manager_id: crew.rows.filter((c) => c.active).map((c) => ({ value: c.id, label: c.name })),
+  };
   // Once the work is handed over or the job is lost, a past date is no longer "late".
   const open = (p: Project) => !["delivered", "paid", "lost"].includes(p.stage);
   // Soonest deadline first.
@@ -53,6 +57,7 @@ async function Projects({ searchParams }: { searchParams: Search }) {
           id: p.id,
           name: p.name,
           client: nameOf(p),
+          reference: p.reference ?? null,
           stage: p.stage,
           onHold: p.on_hold,
           due: p.due_date ? dayMonth(p.due_date) : null,
@@ -81,6 +86,7 @@ async function Projects({ searchParams }: { searchParams: Search }) {
       return {
         id: p.id,
         name: p.name,
+        reference: p.reference ?? "",
         client: nameOf(p),
         status: p.stage,
         rank: stageRank(p.stage),

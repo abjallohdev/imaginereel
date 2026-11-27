@@ -6,11 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { resolveSection, SECTION_KEYS, section } from "@/lib/site-content";
 
 async function Sections() {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("website");
   const { data, error } = await supabase.from("site_content").select("key,data");
   const saved = new Map((data ?? []).map((row) => [row.key as string, row.data]));
 

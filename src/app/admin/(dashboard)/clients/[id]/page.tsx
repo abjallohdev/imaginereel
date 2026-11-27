@@ -15,16 +15,17 @@ import { readAll } from "@/lib/studio/data";
 import { dayMonth, isoDay, span } from "@/lib/studio/dates";
 import { CURRENCIES } from "@/lib/studio/entities";
 import { money, totals } from "@/lib/studio/money";
-import { sourceLabel } from "@/lib/studio/pipeline";
+import { sourceLabel, stageLabel } from "@/lib/studio/pipeline";
 import type { Agreement } from "@/lib/studio/legal";
 import { agreementOptions } from "@/lib/studio/legal-data";
-import type { Booking, Client, FinanceEntry, Project, Room } from "@/lib/studio/types";
+import type { Booking, Client, Crew, FinanceEntry, Project, Room } from "@/lib/studio/types";
 
 type Params = Promise<{ id: string }>;
 
 async function Detail({ params }: { params: Params }) {
-  const { supabase, role } = await requireMember();
-  const isAdmin = role === "admin";
+  const { supabase, role, can } = await requireMember();
+  const isAdmin = can("admin");
+  const seesMoney = can("money");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
@@ -32,15 +33,16 @@ async function Detail({ params }: { params: Params }) {
   if (!data) notFound();
   const client = data as Client;
 
-  const [projects, bookings, rooms, clients] = await Promise.all([
+  const [projects, bookings, rooms, clients, crew] = await Promise.all([
     readAll<Project>(supabase, "projects", "created_at", (q) => q.eq("client_id", id)),
     readAll<Booking>(supabase, "bookings", "starts_at", (q) => q.eq("client_id", id)),
     readAll<Room>(supabase, "rooms", "name"),
     readAll<Client>(supabase, "clients", "name"),
+    readAll<Crew>(supabase, "crew", "name"),
   ]);
   const ids = new Set(projects.rows.map((p) => p.id));
   const bookingIds = new Set(bookings.rows.map((b) => b.id));
-  const finance = isAdmin ? await readAll<FinanceEntry>(supabase, "finance_entries", "entry_date") : { rows: [] as FinanceEntry[] };
+  const finance = seesMoney ? await readAll<FinanceEntry>(supabase, "finance_entries", "entry_date") : { rows: [] as FinanceEntry[] };
   const entries = finance.rows.filter(
     (e) => (e.project_id && ids.has(e.project_id)) || (e.booking_id && bookingIds.has(e.booking_id)),
   );
@@ -70,7 +72,7 @@ async function Detail({ params }: { params: Params }) {
                 Call
               </a>
             ) : null}
-            {isAdmin ? (
+            {seesMoney ? (
               <>
                 <Link href={`/admin/billing/new?kind=quote&client=${id}`} className={buttonVariants({ variant: "outline" })}>
                   New quote
@@ -102,7 +104,10 @@ async function Detail({ params }: { params: Params }) {
               <RecordDialog
                 name="project"
                 preset={{ client_id: id }}
-                options={{ client_id: clients.rows.map((c) => ({ value: c.id, label: c.name })) }}
+                options={{
+                  client_id: clients.rows.map((c) => ({ value: c.id, label: c.name })),
+                  manager_id: crew.rows.filter((c) => c.active).map((c) => ({ value: c.id, label: c.name })),
+                }}
                 trigger={<Button size="sm" variant="outline" />}
               >
                 <Plus />
@@ -117,7 +122,7 @@ async function Detail({ params }: { params: Params }) {
               projects.rows.map((p) => (
                 <Link key={p.id} href={`/admin/projects/${p.id}`} className="flex items-center justify-between gap-2 py-3 hover:underline">
                   <span className="min-w-0 truncate font-medium">{p.name}</span>
-                  <Tag value={p.stage} />
+                  <Tag value={p.stage} label={stageLabel(p.stage)} />
                 </Link>
               ))
             )}
@@ -152,11 +157,11 @@ async function Detail({ params }: { params: Params }) {
           <PaperworkCard rows={paperwork.rows} today={isoDay(new Date())} options={lists.options} preset={{ client_id: id }} />
         )}
 
-        {isAdmin ? (
+        {seesMoney ? (
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle>Money</CardTitle>
-              <CardDescription>Across their projects and bookings. Only admins see this.</CardDescription>
+              <CardDescription>Across their projects and bookings. Only admins and finance see this.</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3">
               {entries.length === 0 ? <Empty>Nothing recorded yet.</Empty> : null}

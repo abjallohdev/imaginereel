@@ -12,9 +12,11 @@ export async function PrivacyContent() {
       <h2>What we collect</h2>
       <p>
         The details you enter in our forms (name, email, phone, your message and contact
-        preference), plus campaign parameters and the referring page. If you hire our space or work with us, we
+        preference, and, if you give them, the service you want, your budget and preferred date),
+        plus campaign parameters and the referring page. If you hire our space or work with us, we
         also keep your contact, booking, project, payment, contract and release records, and a log of changes our staff
-        make to them.
+        make to them. We show client work or quote what a client said on this website only with
+        their agreement, and take it down on request.
       </p>
       <h2>Why we collect it</h2>
       <p>To send the updates you asked for, reply to your enquiry and understand which channels work.</p>

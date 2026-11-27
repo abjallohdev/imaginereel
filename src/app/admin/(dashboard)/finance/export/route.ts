@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { csvRows } from "@/lib/admin/csv";
 import { readAll } from "@/lib/studio/data";
 import type { FinanceEntry, Project } from "@/lib/studio/types";
@@ -8,7 +8,7 @@ import type { FinanceEntry, Project } from "@/lib/studio/types";
 export async function GET(request: NextRequest) {
   const year = request.nextUrl.searchParams.get("year") ?? "";
   if (!/^\d{4}$/.test(year)) return new Response("Bad year", { status: 400 });
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
 
   const [finance, projects] = await Promise.all([
     readAll<FinanceEntry>(supabase, "finance_entries", "entry_date", (q) =>

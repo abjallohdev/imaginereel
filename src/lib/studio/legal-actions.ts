@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireMember } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { sniffPaper } from "@/lib/admin/upload";
 
 /**
@@ -10,7 +10,7 @@ import { sniffPaper } from "@/lib/admin/upload";
  * record at all; if they can't, both the lookup and the upload are refused.
  */
 export async function uploadAgreementFile(id: string, form: FormData): Promise<{ error?: string }> {
-  const { supabase } = await requireMember();
+  const { supabase } = await requireArea("paperwork");
   const file = form.get("file");
   if (!z.uuid().safeParse(id).success || !(file instanceof File) || file.size === 0) return { error: "Choose a file." };
   if (file.size > 4 * 1024 * 1024) return { error: "Files must be 4 MB or smaller." };

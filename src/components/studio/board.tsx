@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/components/admin/permissions-provider";
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { MoreHorizontal } from "lucide-react";
@@ -19,6 +20,7 @@ export type BoardCard = {
   id: string;
   name: string;
   client: string;
+  reference: string | null;
   stage: Stage;
   onHold: boolean;
   due: string | null;
@@ -36,6 +38,8 @@ export function Board({ cards }: { cards: BoardCard[] }) {
     current.map((c) => (c.id === move.id ? { ...c, stage: move.stage } : c)),
   );
   const [, startTransition] = useTransition();
+  const can = useCan();
+  const movable = can("projects");
   const [over, setOver] = useState<Stage | null>(null);
   const [problem, setProblem] = useState<string>();
 
@@ -90,17 +94,18 @@ export function Board({ cards }: { cards: BoardCard[] }) {
               {column.map((card) => (
                 <article
                   key={card.id}
-                  draggable
+                  draggable={movable}
                   onDragStart={(e) => {
                     e.dataTransfer.setData(DRAG, card.id);
                     e.dataTransfer.effectAllowed = "move";
                   }}
-                  className="grid cursor-grab gap-1 rounded-lg border bg-card p-3 text-sm shadow-xs active:cursor-grabbing"
+                  className={`grid gap-1 rounded-lg border bg-card p-3 text-sm shadow-xs ${movable ? "cursor-grab active:cursor-grabbing" : ""}`}
                 >
                   <div className="flex items-start gap-1">
                     <Link href={`/admin/projects/${card.id}`} draggable={false} className="min-w-0 flex-1 font-medium break-words hover:underline">
                       {card.name}
                     </Link>
+                    {movable ? (
                     <DropdownMenu>
                       <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" aria-label={`Move ${card.name}`} />}>
                         <MoreHorizontal />
@@ -115,8 +120,11 @@ export function Board({ cards }: { cards: BoardCard[] }) {
                         </DropdownMenuRadioGroup>
                       </DropdownMenuContent>
                     </DropdownMenu>
+                    ) : null}
                   </div>
-                  {card.client ? <p className="truncate text-xs text-muted-foreground">{card.client}</p> : null}
+                  {card.client || card.reference ? (
+                    <p className="truncate text-xs text-muted-foreground">{[card.reference, card.client].filter(Boolean).join(" · ")}</p>
+                  ) : null}
                   <p className="flex flex-wrap items-center gap-2 text-xs">
                     {card.due ? <span className={card.late ? "text-destructive" : "text-muted-foreground"}>Due {card.due}</span> : null}
                     {card.onHold ? <Badge variant="secondary">On hold</Badge> : null}

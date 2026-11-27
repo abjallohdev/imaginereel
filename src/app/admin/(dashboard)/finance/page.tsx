@@ -8,7 +8,7 @@ import { RecordDialog } from "@/components/studio/record-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { readAll } from "@/lib/studio/data";
 import { isoDay } from "@/lib/studio/dates";
 import { CURRENCIES } from "@/lib/studio/entities";
@@ -19,7 +19,7 @@ const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 type Search = Promise<{ year?: string }>;
 
 async function Finance({ searchParams }: { searchParams: Search }) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const thisYear = new Date().getUTCFullYear();
   const asked = Number((await searchParams).year);
   const year = Number.isInteger(asked) && asked >= 2000 && asked <= 2100 ? asked : thisYear;

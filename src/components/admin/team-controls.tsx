@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Copy, KeyRound, MoreHorizontal, ShieldCheck, Trash2, User, UserPlus } from "lucide-react";
+import { Check, Copy, KeyRound, MoreHorizontal, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import {
   AlertDialog,
@@ -20,12 +20,33 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { addMember, changeRole, removeMember, resetPassword } from "@/lib/admin/team-actions";
+import { isAdminRole, ROLE_DEFS, ROLES, roleLabel, type Role } from "@/lib/admin/permissions";
 import { memberSchema, type MemberValues } from "@/lib/admin/team-schemas";
 
-const ROLE_OPTIONS = [
-  { value: "staff", label: "Staff: day-to-day work, no money" },
-  { value: "admin", label: "Admin: everything" },
-];
+/** The roles this person may hand out. */
+const roleOptions = (top: boolean) =>
+  ROLES.filter((r) => top || !isAdminRole(r)).map((value) => ({ value, label: ROLE_DEFS[value].label }));
+
+function RoleSelect({ id, value, top, onChange }: { id: string; value: Role; top: boolean; onChange: (role: Role) => void }) {
+  const options = roleOptions(top);
+  return (
+    <>
+      <Select items={options} value={value} onValueChange={(v) => v && onChange(v as Role)}>
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="text-xs text-muted-foreground">{ROLE_DEFS[value].summary}</p>
+    </>
+  );
+}
 
 /** Shown once. It is not stored anywhere we can read it back from. */
 function OneTimePassword({ email, password }: { email: string; password: string }) {
@@ -54,7 +75,7 @@ function OneTimePassword({ email, password }: { email: string; password: string 
   );
 }
 
-function AddForm() {
+function AddForm({ top }: { top: boolean }) {
   const [problem, setProblem] = useState<string>();
   const [created, setCreated] = useState<{ email: string; password: string }>();
   const {
@@ -64,7 +85,7 @@ function AddForm() {
     formState: { errors, isSubmitting },
   } = useForm<MemberValues>({
     resolver: zodResolver(memberSchema),
-    defaultValues: { name: "", email: "", role: "staff" },
+    defaultValues: { name: "", email: "", role: "viewer" },
   });
 
   if (created) return <OneTimePassword {...created} />;
@@ -97,20 +118,7 @@ function AddForm() {
         <Controller
           control={control}
           name="role"
-          render={({ field }) => (
-            <Select items={ROLE_OPTIONS} value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger id="member-role" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ROLE_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
+          render={({ field }) => <RoleSelect id="member-role" top={top} value={field.value} onChange={field.onChange} />}
         />
       </div>
       {problem ? (
@@ -125,7 +133,7 @@ function AddForm() {
   );
 }
 
-export function AddMember() {
+export function AddMember({ top }: { top: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -136,7 +144,7 @@ export function AddMember() {
       <DialogContent>
         <DialogTitle>Add a person</DialogTitle>
         <DialogDescription className="sr-only">Create a dashboard account</DialogDescription>
-        {open ? <AddForm /> : null}
+        {open ? <AddForm top={top} /> : null}
       </DialogContent>
     </Dialog>
   );
@@ -144,28 +152,22 @@ export function AddMember() {
 
 type Pending = "role" | "reset" | "remove" | null;
 
-export function MemberMenu({ id, email, role }: { id: string; email: string; role: "admin" | "staff" }) {
+export function MemberMenu({ id, email, role, top }: { id: string; email: string; role: Role; top: boolean }) {
   const [pending, setPending] = useState<Pending>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
   const [password, setPassword] = useState<string>();
-  const next = role === "admin" ? "staff" : "admin";
+  const [next, setNext] = useState<Role>(role);
 
   const COPY = {
-    role: {
-      title: next === "admin" ? "Make them an admin?" : "Change them to staff?",
-      body:
-        next === "admin"
-          ? `${email} will see money and enquiries, and can manage the website and other people.`
-          : `${email} will lose access to money, enquiries, website content and staff.`,
-      confirm: next === "admin" ? "Make admin" : "Make staff",
-    },
+    role: { title: "Change their role", body: `What ${email} can see and do changes straight away.`, confirm: "Save role" },
     reset: { title: "Reset their password?", body: `The current password for ${email} stops working.`, confirm: "Reset password" },
     remove: { title: "Remove this person?", body: `The account for ${email} is permanently deleted. Their past work stays.`, confirm: "Remove permanently" },
   } as const;
 
   const ask = (what: Exclude<Pending, null>) => {
     setProblem(undefined);
+    setNext(role);
     setPending(what);
   };
 
@@ -188,8 +190,8 @@ export function MemberMenu({ id, email, role }: { id: string; email: string; rol
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44">
           <DropdownMenuItem onClick={() => ask("role")}>
-            {next === "admin" ? <ShieldCheck /> : <User />}
-            Make {next}
+            <ShieldCheck />
+            Change role
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => ask("reset")}>
             <KeyRound />
@@ -210,10 +212,16 @@ export function MemberMenu({ id, email, role }: { id: string; email: string; rol
                 <AlertDialogTitle>{COPY[pending].title}</AlertDialogTitle>
                 <AlertDialogDescription>{COPY[pending].body}</AlertDialogDescription>
               </AlertDialogHeader>
+              {pending === "role" ? (
+                <div className="grid gap-1.5">
+                  <Label htmlFor="change-role">Role (now {roleLabel(role)})</Label>
+                  <RoleSelect id="change-role" top={top} value={next} onChange={setNext} />
+                </div>
+              ) : null}
               {problem ? <p className="text-sm text-destructive">{problem}</p> : null}
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <Button type="button" variant={pending === "remove" ? "destructive" : "default"} disabled={busy} onClick={() => void run()}>
+                <Button type="button" variant={pending === "remove" ? "destructive" : "default"} disabled={busy || (pending === "role" && next === role)} onClick={() => void run()}>
                   {COPY[pending].confirm}
                 </Button>
               </AlertDialogFooter>

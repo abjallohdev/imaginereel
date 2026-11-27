@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { eventTitle, fromRow, longDate, popupEndsAt, type EventRow, type SiteEvent } from "@/lib/events";
 
 function states(events: SiteEvent[]) {
@@ -27,7 +27,7 @@ function states(events: SiteEvent[]) {
 }
 
 async function Events() {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("website");
   const { data, error } = await supabase.from("events").select("*").order("starts_at", { ascending: false });
   const rows = states(((data ?? []) as EventRow[]).map(fromRow));
 

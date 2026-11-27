@@ -3,7 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { CONTENT_CACHE_TAG } from "@/lib/current-content";
 import { isSectionKey, sectionSchema, type SectionKey, type SectionValues } from "@/lib/site-content";
-import { requireAdmin } from "./auth";
+import { requireArea } from "./auth";
 import { storeImage } from "./upload";
 
 function refresh() {
@@ -12,7 +12,7 @@ function refresh() {
 }
 
 export async function saveSection(key: SectionKey, values: SectionValues): Promise<{ error?: string }> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("website");
   if (!isSectionKey(key)) return { error: "Unknown section." };
   const parsed = sectionSchema(key).safeParse(values);
   if (!parsed.success) return { error: "Please check the highlighted fields." };
@@ -25,7 +25,7 @@ export async function saveSection(key: SectionKey, values: SectionValues): Promi
 
 /** Forget the edits to one section, so the built-in content shows again. */
 export async function resetSection(key: SectionKey): Promise<{ error?: string }> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("website");
   if (!isSectionKey(key)) return { error: "Unknown section." };
   const { error } = await supabase.from("site_content").delete().eq("key", key);
   if (error) return { error: "Couldn’t reset. Please try again." };
@@ -34,6 +34,6 @@ export async function resetSection(key: SectionKey): Promise<{ error?: string }>
 }
 
 export async function uploadSiteImage(form: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("website");
   return storeImage(supabase, "site-media", form);
 }

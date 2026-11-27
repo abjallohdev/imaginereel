@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { Suspense, type ReactNode } from "react";
 import { AppSidebar } from "@/components/admin/app-sidebar";
+import { PermissionsProvider } from "@/components/admin/permissions-provider";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMember } from "@/lib/admin/auth";
@@ -14,10 +15,12 @@ async function Frame({ children }: { children: ReactNode }) {
   ]);
 
   return (
-    <SidebarProvider defaultOpen={store.get("sidebar_state")?.value !== "false"}>
-      <AppSidebar email={user.email ?? ""} newCount={count ?? 0} isAdmin={role === "admin"} />
-      <SidebarInset className="min-w-0">{children}</SidebarInset>
-    </SidebarProvider>
+    <PermissionsProvider role={role}>
+      <SidebarProvider defaultOpen={store.get("sidebar_state")?.value !== "false"}>
+        <AppSidebar email={user.email ?? ""} newCount={count ?? 0} role={role} />
+        <SidebarInset className="min-w-0">{children}</SidebarInset>
+      </SidebarProvider>
+    </PermissionsProvider>
   );
 }
 

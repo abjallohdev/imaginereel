@@ -7,6 +7,9 @@ import { LinkTabs } from "@/components/admin/link-tabs";
 import { PageHeader } from "@/components/admin/page-header";
 import { Empty, Tag, words } from "@/components/studio/bits";
 import { PaperworkCard } from "@/components/studio/paperwork-card";
+import { FileRow, FileUpload } from "@/components/studio/project-files";
+import { StageSteps } from "@/components/studio/stage-steps";
+import { TaskRow } from "@/components/studio/task-row";
 import { RecordDialog } from "@/components/studio/record-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,17 +19,18 @@ import { readAll } from "@/lib/studio/data";
 import { dayMonth, isoDay, span } from "@/lib/studio/dates";
 import { CURRENCIES } from "@/lib/studio/entities";
 import { money, totals } from "@/lib/studio/money";
-import { stageLabel } from "@/lib/studio/pipeline";
+import { stageLabel, WORK_STAGES } from "@/lib/studio/pipeline";
 import type { Agreement } from "@/lib/studio/legal";
 import { agreementOptions } from "@/lib/studio/legal-data";
-import type { Allocation, Booking, Client, Crew, Deliverable, Equipment, FinanceEntry, Project, Room, Task } from "@/lib/studio/types";
+import type { Allocation, Booking, Client, Crew, Deliverable, Equipment, FinanceEntry, Project, ProjectFile, ProjectMember, Room, Task } from "@/lib/studio/types";
 
 type Params = Promise<{ id: string }>;
 type Search = Promise<{ tab?: string }>;
 
 async function Detail({ params, searchParams }: { params: Params; searchParams: Search }) {
-  const { supabase, role } = await requireMember();
-  const isAdmin = role === "admin";
+  const { supabase, role, user, can } = await requireMember();
+  const isAdmin = can("admin");
+  const seesMoney = can("money");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
@@ -35,7 +39,7 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
   const project = data as Project;
   const mine = <T,>(table: string, order: string) => readAll<T>(supabase, table, order, (q) => q.eq("project_id", id));
 
-  const [deliverables, tasks, bookings, allocations, rooms, crew, kit, finance, clients] = await Promise.all([
+  const [deliverables, tasks, bookings, allocations, rooms, crew, kit, finance, clients, members, files] = await Promise.all([
     mine<Deliverable>("deliverables", "due_date"),
     mine<Task>("tasks", "created_at"),
     mine<Booking>("bookings", "starts_at"),
@@ -44,23 +48,50 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
     readAll<Crew>(supabase, "crew", "name"),
     readAll<Equipment>(supabase, "equipment", "name"),
     // Staff are never sent money, and the database would refuse them anyway.
-    isAdmin ? mine<FinanceEntry>("finance_entries", "entry_date") : { rows: [] as FinanceEntry[], failed: false },
+    seesMoney ? mine<FinanceEntry>("finance_entries", "entry_date") : { rows: [] as FinanceEntry[], failed: false },
     readAll<Client>(supabase, "clients", "name"),
+    mine<ProjectMember>("project_members", "created_at"),
+    mine<ProjectFile>("project_files", "created_at"),
   ]);
 
   const today = isoDay(new Date());
+  // The team and files tables arrive with 010-production.sql.
+  const ready = !members.failed && !files.failed;
   const tabs = [
-    { value: "work", label: "Work" },
+    { value: "overview", label: "Overview" },
+    { value: "workflow", label: "Workflow" },
+    { value: "files", label: "Files" },
     { value: "schedule", label: "Schedule" },
     { value: "paperwork", label: "Paperwork" },
-    ...(isAdmin ? [{ value: "money", label: "Money" }] : []),
+    ...(seesMoney ? [{ value: "money", label: "Money" }] : []),
   ];
   const asked = (await searchParams).tab;
-  const view = tabs.some((t) => t.value === asked) ? asked! : "work";
+  const view = tabs.some((t) => t.value === asked) ? asked! : "overview";
   const parent = { project_id: id };
   const [paperwork, lists] = await Promise.all([mine<Agreement>("agreements", "title"), agreementOptions(supabase, role)]);
   const client = clients.rows.find((c) => c.id === project.client_id);
-  const clientOptions = { client_id: clients.rows.map((c) => ({ value: c.id, label: c.name })) };
+  const crewName = new Map(crew.rows.map((c) => [c.id, c.name]));
+  const crewOptions = crew.rows.filter((c) => c.active).map((c) => ({ value: c.id, label: c.name }));
+  // Someone who has since left the active list must still show in a record that names them.
+  const withCurrent = (current?: string | null) =>
+    current && !crewOptions.some((o) => o.value === current)
+      ? [...crewOptions, { value: current, label: crewName.get(current) ?? "Former crew member" }]
+      : crewOptions;
+  const projectOptions = {
+    client_id: clients.rows.map((c) => ({ value: c.id, label: c.name })),
+    manager_id: withCurrent(project.manager_id),
+  };
+  const owner = (t: Task) => (t.crew_id ? (crewName.get(t.crew_id) ?? null) : t.assignee);
+  const stageGroups = [
+    ...WORK_STAGES.map((s) => ({ value: s.value as string, label: s.label })),
+    { value: "", label: "No particular stage" },
+  ].map((s) => ({
+    ...s,
+    tasks: tasks.rows.filter((t) => (t.stage ?? "") === s.value),
+    files: files.rows.filter((f) => (f.stage ?? "") === s.value),
+  }));
+  const mayRemove = (f: ProjectFile) => isAdmin || (can("work") && f.uploaded_by === user.id);
+  const notReady = <p className="text-muted-foreground">Run supabase/010-production.sql in the Supabase SQL editor to use this.</p>;
   const names = new Map<string, string>([...crew.rows, ...kit.rows, ...rooms.rows].map((r) => [r.id, r.name]));
   const money_ = CURRENCIES.map((currency) => ({ currency, entries: finance.rows.filter((e) => e.currency === currency) })).filter((c) => c.entries.length);
 
@@ -70,6 +101,7 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
         crumbs={[{ label: "Projects", href: "/admin/projects" }, { label: project.name }]}
         title={project.name}
         description={[
+          project.reference,
           client?.name,
           stageLabel(project.stage),
           project.on_hold ? "On hold" : null,
@@ -83,7 +115,7 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
                 View client
               </Link>
             ) : null}
-            <RecordDialog name="project" record={project} options={clientOptions} canDelete={isAdmin} trigger={<Button variant="outline" />}>
+            <RecordDialog name="project" record={project} options={projectOptions} canDelete={isAdmin} trigger={<Button variant="outline" />}>
               <Pencil />
               Edit project
             </RecordDialog>
@@ -91,21 +123,62 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
         }
       />
       <div className="grid min-w-0 gap-4 p-4 md:p-6">
-        {project.description ? (
-          <Card>
-            <CardContent className="whitespace-pre-wrap">{project.description}</CardContent>
-          </Card>
-        ) : null}
+        <StageSteps id={id} stage={project.stage} />
 
         <LinkTabs
           label="Project"
           value={view}
-          items={tabs.map((t) => ({ ...t, href: t.value === "work" ? `/admin/projects/${id}` : `/admin/projects/${id}?tab=${t.value}` }))}
+          items={tabs.map((t) => ({ ...t, href: t.value === "overview" ? `/admin/projects/${id}` : `/admin/projects/${id}?tab=${t.value}` }))}
         />
 
-        {view === "work" ? (
+        {view === "overview" ? (
           <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Brief</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                {project.description ? <p className="break-words whitespace-pre-wrap">{project.description}</p> : <p className="text-muted-foreground">No brief yet.</p>}
+                {project.objectives ? (
+                  <div>
+                    <h3 className="text-xs font-medium text-muted-foreground">Objectives</h3>
+                    <p className="break-words whitespace-pre-wrap">{project.objectives}</p>
+                  </div>
+                ) : null}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Team</CardTitle>
+                <CardDescription>
+                  {project.manager_id ? `Managed by ${crewName.get(project.manager_id) ?? "—"}` : "No project manager yet"}
+                </CardDescription>
+                {ready ? (
+                  <CardAction>
+                    <RecordDialog name="member" parent={parent} options={{ crew_id: crewOptions }} trigger={<Button size="sm" variant="outline" />}>
+                      <Plus />
+                      Add
+                    </RecordDialog>
+                  </CardAction>
+                ) : null}
+              </CardHeader>
+              <CardContent className="divide-y">
+                {!ready ? notReady : members.rows.length === 0 ? <Empty>No one added yet.</Empty> : members.rows.map((m) => (
+                  <div key={m.id} className="flex items-center gap-2 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium break-words">{crewName.get(m.crew_id) ?? "—"}</p>
+                      {m.role ? <p className="text-xs text-muted-foreground">{m.role}</p> : null}
+                    </div>
+                    <RecordDialog name="member" record={m} options={{ crew_id: withCurrent(m.crew_id) }} canDelete trigger={<Button size="icon-sm" variant="ghost" aria-label={`Edit ${crewName.get(m.crew_id)}`} />}>
+                      <Pencil />
+                    </RecordDialog>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Client deliverables</CardTitle>
             <CardDescription>What the client receives, and when</CardDescription>
@@ -141,38 +214,79 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
             })}
           </CardContent>
         </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Tasks</CardTitle>
-            <CardDescription>
-              {tasks.rows.filter((t) => t.status === "done").length} of {tasks.rows.length} done
-            </CardDescription>
-            <CardAction>
-              <RecordDialog name="task" parent={parent} trigger={<Button size="sm" variant="outline" />}>
-                <Plus />
-                Add
-              </RecordDialog>
-            </CardAction>
-          </CardHeader>
-          <CardContent className="divide-y">
-            {tasks.rows.length === 0 ? <Empty>No tasks yet.</Empty> : tasks.rows.map((t) => (
-              <div key={t.id} className="flex flex-wrap items-center gap-2 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className={`font-medium break-words ${t.status === "done" ? "text-muted-foreground line-through" : ""}`}>{t.title}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {[t.assignee, t.due_date ? `Due ${dayMonth(t.due_date)}` : null].filter(Boolean).join(" · ")}
-                  </p>
-                </div>
-                <Tag value={t.status} />
-                <RecordDialog name="task" record={t} canDelete={isAdmin} trigger={<Button size="icon-sm" variant="ghost" aria-label={`Edit ${t.title}`} />}>
-                  <Pencil />
-                </RecordDialog>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
           </div>
+        ) : null}
+
+        {view === "workflow" ? (
+          <div className="grid gap-4">
+            <p className="text-sm text-muted-foreground">
+              {tasks.rows.filter((t) => t.status === "done").length} of {tasks.rows.length} tasks done
+            </p>
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              {stageGroups.map((group) => (
+                <Card key={group.value || "none"} className={group.value === project.stage ? "ring-2 ring-(--gold)" : undefined}>
+                  <CardHeader>
+                    <CardTitle>{group.label}</CardTitle>
+                    <CardDescription>
+                      {group.value === project.stage ? "Current stage · " : ""}
+                      {group.tasks.length ? `${group.tasks.filter((t) => t.status === "done").length} of ${group.tasks.length} done` : "No tasks"}
+                    </CardDescription>
+                    <CardAction>
+                      <RecordDialog
+                        name="task"
+                        parent={parent}
+                        preset={{ stage: group.value }}
+                        options={{ crew_id: crewOptions }}
+                        trigger={<Button size="sm" variant="outline" aria-label={`Add a task to ${group.label}`} />}
+                      >
+                        <Plus />
+                        Task
+                      </RecordDialog>
+                    </CardAction>
+                  </CardHeader>
+                  {group.tasks.length + group.files.length ? (
+                    <CardContent className="divide-y">
+                      {group.tasks.map((t) => (
+                        <TaskRow key={t.id} task={t} owner={owner(t)} today={today} crew={withCurrent(t.crew_id)} canDelete={isAdmin} />
+                      ))}
+                      {group.files.map((f) => (
+                        <FileRow key={f.id} file={f} canRemove={mayRemove(f)} />
+                      ))}
+                    </CardContent>
+                  ) : null}
+                </Card>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {view === "files" ? (
+          ready ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Files and links</CardTitle>
+                <CardDescription>
+                  Everyone on staff can see these. Keep contracts and releases under Paperwork.
+                </CardDescription>
+                <CardAction>
+                  <RecordDialog name="projectlink" parent={parent} trigger={<Button size="sm" variant="outline" />}>
+                    <Plus />
+                    Add link
+                  </RecordDialog>
+                </CardAction>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <FileUpload projectId={id} />
+                <div className="divide-y">
+                  {files.rows.length === 0 ? <Empty>Nothing added yet.</Empty> : [...files.rows].reverse().map((f) => (
+                    <FileRow key={f.id} file={f} canRemove={mayRemove(f)} showStage />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            notReady
+          )
         ) : null}
 
         {view === "schedule" ? (
@@ -209,7 +323,7 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
           </>
         ) : null}
 
-        {view === "money" && isAdmin ? (
+        {view === "money" && seesMoney ? (
           <div className="grid items-start gap-4">
             {client ? (
               <div className="flex flex-wrap gap-2">
@@ -226,7 +340,7 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
           <Card>
             <CardHeader>
               <CardTitle>Budget and money</CardTitle>
-              <CardDescription>Only admins see this</CardDescription>
+              <CardDescription>Only admins and finance see this</CardDescription>
               <CardAction>
                 <RecordDialog
                   name="finance"

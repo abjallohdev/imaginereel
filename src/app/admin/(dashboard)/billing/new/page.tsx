@@ -4,7 +4,7 @@ import { BillingSetup } from "@/components/billing/setup-notice";
 import { DocumentEditor } from "@/components/billing/document-editor";
 import { PageHeader } from "@/components/admin/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { editorData } from "@/lib/billing/load";
 import { docTitle } from "@/lib/billing/types";
 import { isoDay } from "@/lib/studio/dates";
@@ -12,7 +12,7 @@ import { isoDay } from "@/lib/studio/dates";
 type Search = Promise<{ kind?: string; client?: string; project?: string }>;
 
 async function NewDocument({ searchParams }: { searchParams: Search }) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const params = await searchParams;
   const kind = params.kind === "quote" ? "quote" : "invoice";
   const data = await editorData(supabase);
