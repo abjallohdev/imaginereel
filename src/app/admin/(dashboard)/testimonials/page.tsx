@@ -7,13 +7,13 @@ import { RecordDialog } from "@/components/studio/record-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import type { Testimonial } from "@/lib/showcase";
 import { readAll } from "@/lib/studio/data";
 import type { Project } from "@/lib/studio/types";
 
 async function Testimonials() {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("website");
   const [records, projects] = await Promise.all([
     readAll<Testimonial>(supabase, "testimonials", "created_at"),
     readAll<Project>(supabase, "projects", "name"),

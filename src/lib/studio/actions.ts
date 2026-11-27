@@ -2,7 +2,8 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
-import { requireAdmin, requireMember } from "@/lib/admin/auth";
+import { requireAdmin, requireArea } from "@/lib/admin/auth";
+import type { Need } from "@/lib/admin/permissions";
 import { storeImage } from "@/lib/admin/upload";
 import { SHOWCASE_CACHE_TAG } from "@/lib/current-showcase";
 import { ENTITIES, entity, schemaFor, toRow, type EntityName, type Values } from "./entities";
@@ -20,6 +21,8 @@ function refresh(name: EntityName) {
   if (PUBLIC.includes(name)) updateTag(SHOWCASE_CACHE_TAG);
   revalidatePath("/admin", "layout");
 }
+
+const gate = (need: Need) => (need === "admin" ? requireAdmin() : requireArea(need));
 
 function explain(code: string | undefined, name: EntityName, message?: string) {
   // Rules written in the database (invoices, payouts, payments) explain themselves.
@@ -47,7 +50,7 @@ export async function saveRecord(
 ): Promise<Result> {
   if (!isEntity(name)) return { error: "Unknown record." };
   const def = entity(name);
-  const { supabase } = def.adminOnly ? await requireAdmin() : await requireMember();
+  const { supabase } = await gate(def.needs);
 
   const parsed = schemaFor(name).safeParse(values);
   if (!parsed.success || (id !== null && !z.uuid().safeParse(id).success)) {
@@ -72,7 +75,7 @@ export async function saveRecord(
 export async function deleteRecord(name: EntityName, id: string): Promise<Result> {
   if (!isEntity(name) || !z.uuid().safeParse(id).success) return { error: "Invalid input." };
   const def = entity(name);
-  const { supabase } = def.membersMayDelete ? await requireMember() : await requireAdmin();
+  const { supabase } = await gate(def.deleteWithEdit ? def.needs : "admin");
   const { data, error } = await supabase.from(def.table).delete().eq("id", id).select("id");
   if (error || !data?.length) {
     return { error: error?.code === "23503" || error?.code === "P0001" ? explain(error.code, name, error.message) : "Couldn’t delete." };
@@ -83,7 +86,7 @@ export async function deleteRecord(name: EntityName, id: string): Promise<Result
 
 /** Drag a project to another stage on the board. */
 export async function moveProject(id: string, stage: Stage): Promise<Result> {
-  const { supabase } = await requireMember();
+  const { supabase } = await requireArea("projects");
   if (!z.uuid().safeParse(id).success || !isStage(stage)) return { error: "Invalid input." };
   const { data, error } = await supabase.from("projects").update({ stage }).eq("id", id).select("id");
   if (error?.code === "23514") return { error: "Run supabase/010-production.sql in the Supabase SQL editor first." };
@@ -94,7 +97,7 @@ export async function moveProject(id: string, stage: Stage): Promise<Result> {
 
 /** Bring a checked-out item back, opening a repair job if it came back damaged. */
 export async function returnItem(loanId: string, note: string, repair: string): Promise<Result> {
-  const { supabase } = await requireMember();
+  const { supabase } = await requireArea("equipment");
   const parsed = z
     .object({ id: z.uuid(), note: z.string().trim().max(500), repair: z.string().trim().max(500) })
     .safeParse({ id: loanId, note, repair });
@@ -124,6 +127,6 @@ export async function returnItem(loanId: string, note: string, repair: string): 
 
 /** A cover picture for the portfolio. Staff may add drafts, so they may upload too. */
 export async function uploadPortfolioImage(form: FormData) {
-  const { supabase } = await requireMember();
+  const { supabase } = await requireArea("portfolio");
   return storeImage(supabase, "portfolio-media", form);
 }

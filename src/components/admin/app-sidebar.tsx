@@ -27,7 +27,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { signOut } from "@/lib/admin/actions";
-import { findNav, NAV } from "@/lib/admin/nav";
+import { findNav, navFor } from "@/lib/admin/nav";
+import { roleLabel, type Role } from "@/lib/admin/permissions";
 import { SITE } from "@/lib/content";
 
 export async function signOutAndLeave() {
@@ -36,7 +37,7 @@ export async function signOutAndLeave() {
   window.location.replace("/admin/login");
 }
 
-export function AppSidebar({ email, newCount, isAdmin }: { email: string; newCount: number; isAdmin: boolean }) {
+export function AppSidebar({ email, newCount, role }: { email: string; newCount: number; role: Role }) {
   const current = findNav(usePathname())?.item.href;
   const { setOpenMobile } = useSidebar();
   const close = () => setOpenMobile(false);
@@ -58,7 +59,7 @@ export function AppSidebar({ email, newCount, isAdmin }: { email: string; newCou
       </SidebarHeader>
 
       <SidebarContent className="gap-0">
-        {NAV.filter((group) => isAdmin || !group.adminOnly).map((group) => (
+        {navFor(role).map((group) => (
           <SidebarGroup key={group.label ?? "top"} className="py-1.5">
             {group.label ? <SidebarGroupLabel className="h-7">{group.label}</SidebarGroupLabel> : null}
             <SidebarGroupContent>
@@ -111,7 +112,7 @@ export function AppSidebar({ email, newCount, isAdmin }: { email: string; newCou
                   </AvatarFallback>
                 </Avatar>
                 <span className="grid min-w-0 leading-tight">
-                  <span className="truncate text-sm font-medium">{isAdmin ? "Admin" : "Staff"}</span>
+                  <span className="truncate text-sm font-medium">{roleLabel(role)}</span>
                   <span className="truncate text-xs opacity-60">{email}</span>
                 </span>
                 <ChevronsUpDown className="ml-auto" />

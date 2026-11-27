@@ -23,8 +23,9 @@ import type { Booking, Client, Crew, FinanceEntry, Project, Room } from "@/lib/s
 type Params = Promise<{ id: string }>;
 
 async function Detail({ params }: { params: Params }) {
-  const { supabase, role } = await requireMember();
-  const isAdmin = role === "admin";
+  const { supabase, role, can } = await requireMember();
+  const isAdmin = can("admin");
+  const seesMoney = can("money");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
@@ -41,7 +42,7 @@ async function Detail({ params }: { params: Params }) {
   ]);
   const ids = new Set(projects.rows.map((p) => p.id));
   const bookingIds = new Set(bookings.rows.map((b) => b.id));
-  const finance = isAdmin ? await readAll<FinanceEntry>(supabase, "finance_entries", "entry_date") : { rows: [] as FinanceEntry[] };
+  const finance = seesMoney ? await readAll<FinanceEntry>(supabase, "finance_entries", "entry_date") : { rows: [] as FinanceEntry[] };
   const entries = finance.rows.filter(
     (e) => (e.project_id && ids.has(e.project_id)) || (e.booking_id && bookingIds.has(e.booking_id)),
   );
@@ -71,7 +72,7 @@ async function Detail({ params }: { params: Params }) {
                 Call
               </a>
             ) : null}
-            {isAdmin ? (
+            {seesMoney ? (
               <>
                 <Link href={`/admin/billing/new?kind=quote&client=${id}`} className={buttonVariants({ variant: "outline" })}>
                   New quote
@@ -156,11 +157,11 @@ async function Detail({ params }: { params: Params }) {
           <PaperworkCard rows={paperwork.rows} today={isoDay(new Date())} options={lists.options} preset={{ client_id: id }} />
         )}
 
-        {isAdmin ? (
+        {seesMoney ? (
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle>Money</CardTitle>
-              <CardDescription>Across their projects and bookings. Only admins see this.</CardDescription>
+              <CardDescription>Across their projects and bookings. Only admins and finance see this.</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3">
               {entries.length === 0 ? <Empty>Nothing recorded yet.</Empty> : null}

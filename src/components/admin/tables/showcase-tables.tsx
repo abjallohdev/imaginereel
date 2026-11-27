@@ -61,7 +61,7 @@ export function ServicesTable({ rows }: { rows: Service[] }) {
 
 const work = columnsFor<PortfolioItem>();
 
-export function PortfolioTable({ rows, projects, isAdmin }: { rows: PortfolioItem[]; projects: Option[]; isAdmin: boolean }) {
+export function PortfolioTable({ rows, projects, publisher }: { rows: PortfolioItem[]; projects: Option[]; publisher: boolean }) {
   const columns = work.columns([
     work.accessor("title", {
       header: "Piece",
@@ -89,7 +89,7 @@ export function PortfolioTable({ rows, projects, isAdmin }: { rows: PortfolioIte
       id: "edit",
       meta: { className: "w-10 text-right" },
       cell: ({ row: { original: p } }) =>
-        isAdmin ? (
+        publisher ? (
           <Edit label={p.title} name="portfolio" record={p} options={{ project_id: projects }} canDelete />
         ) : p.status !== "published" ? (
           // Staff prepare and submit; publishing and ordering are an admin's decision.

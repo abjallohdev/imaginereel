@@ -3,6 +3,7 @@
  * the browser and again on the server, and which role may touch it.
  */
 import { z } from "zod";
+import type { Need } from "@/lib/admin/permissions";
 import { AGREEMENT_STATUSES, AGREEMENT_TYPES } from "./legal";
 import { SERVICES, SOURCES, STAGES, WORK_STAGES } from "./pipeline";
 
@@ -23,10 +24,10 @@ export type Field = {
 type Entity = {
   label: string;
   table: string;
-  /** Only admins may create or edit. Staff otherwise can; only admins delete, unless below. */
-  adminOnly?: boolean;
-  /** Staff may delete these too: quick to get wrong, nothing depends on them. */
-  membersMayDelete?: boolean;
+  /** Who may add and edit: a part of the studio's work, or admins only. */
+  needs: Need;
+  /** The same people may delete these. Otherwise deleting is for admins. */
+  deleteWithEdit?: boolean;
   fields: Field[];
 };
 
@@ -74,7 +75,8 @@ export const ENTITIES = {
   service: {
     label: "service",
     table: "services",
-    adminOnly: true,
+    needs: "website",
+    deleteWithEdit: true,
     fields: [
       { name: "name", label: "Service name", type: "text", required: true, max: 120 },
       { name: "category", label: "Category", type: "select", options: SERVICES, initial: "film", required: true, half: true },
@@ -91,6 +93,7 @@ export const ENTITIES = {
   portfolio: {
     label: "portfolio piece",
     table: "portfolio_items",
+    needs: "portfolio",
     fields: [
       { name: "title", label: "Title", type: "text", required: true, max: 120 },
       { name: "image_url", label: "Cover picture", type: "image", max: 500 },
@@ -108,7 +111,8 @@ export const ENTITIES = {
   testimonial: {
     label: "testimonial",
     table: "testimonials",
-    adminOnly: true,
+    needs: "website",
+    deleteWithEdit: true,
     fields: [
       { name: "quote", label: "What they said", type: "textarea", required: true, max: 500 },
       { name: "author", label: "Name", type: "text", required: true, max: 80, half: true },
@@ -121,7 +125,7 @@ export const ENTITIES = {
   room: {
     label: "room",
     table: "rooms",
-    adminOnly: true,
+    needs: "admin",
     fields: [
       { name: "name", label: "Room name", type: "text", required: true, max: 60 },
       {
@@ -138,6 +142,7 @@ export const ENTITIES = {
   agreement: {
     label: "document",
     table: "agreements",
+    needs: "paperwork",
     fields: [
       { name: "type", label: "Type", type: "select", options: AGREEMENT_TYPES, initial: "talent_release", required: true, half: true },
       { name: "status", label: "Status", type: "select", options: AGREEMENT_STATUSES, initial: "needed", required: true, half: true },
@@ -156,6 +161,7 @@ export const ENTITIES = {
   client: {
     label: "client",
     table: "clients",
+    needs: "clients",
     fields: [
       { name: "name", label: "Client or company", type: "text", required: true, max: 120 },
       { name: "contact_person", label: "Contact person", type: "text", max: 120, half: true },
@@ -168,6 +174,7 @@ export const ENTITIES = {
   booking: {
     label: "booking",
     table: "bookings",
+    needs: "bookings",
     fields: [
       { name: "room_id", label: "Room", type: "select", required: true },
       { name: "status", label: "Status", type: "select", options: choices("confirmed", "tentative", "cancelled"), initial: "confirmed", required: true, half: true },
@@ -185,6 +192,7 @@ export const ENTITIES = {
   project: {
     label: "project",
     table: "projects",
+    needs: "projects",
     fields: [
       { name: "name", label: "Project name", type: "text", required: true, max: 120 },
       { name: "client_id", label: "Client", type: "select" },
@@ -201,6 +209,7 @@ export const ENTITIES = {
   deliverable: {
     label: "deliverable",
     table: "deliverables",
+    needs: "work",
     fields: [
       { name: "title", label: "Deliverable", type: "text", required: true, max: 120 },
       { name: "status", label: "Status", type: "select", options: choices("pending", "in_progress", "in_review", "delivered", "approved"), initial: "pending", required: true, half: true },
@@ -212,6 +221,7 @@ export const ENTITIES = {
   task: {
     label: "task",
     table: "tasks",
+    needs: "work",
     fields: [
       { name: "title", label: "Task", type: "text", required: true, max: 120 },
       { name: "status", label: "Status", type: "select", options: choices("todo", "doing", "done"), initial: "todo", required: true, half: true },
@@ -224,7 +234,8 @@ export const ENTITIES = {
   member: {
     label: "team member",
     table: "project_members",
-    membersMayDelete: true,
+    needs: "projects",
+    deleteWithEdit: true,
     fields: [
       { name: "crew_id", label: "Crew member", type: "select", required: true },
       { name: "role", label: "Role on this project", type: "text", max: 80 },
@@ -233,6 +244,7 @@ export const ENTITIES = {
   projectlink: {
     label: "link",
     table: "project_files",
+    needs: "work",
     fields: [
       { name: "title", label: "What it is", type: "text", required: true, max: 160 },
       { name: "link", label: "Link", type: "url", required: true, max: 500 },
@@ -242,7 +254,7 @@ export const ENTITIES = {
   crew: {
     label: "crew member",
     table: "crew",
-    adminOnly: true,
+    needs: "admin",
     fields: [
       { name: "name", label: "Name", type: "text", required: true, max: 120 },
       { name: "job", label: "Role", type: "text", max: 80 },
@@ -254,7 +266,7 @@ export const ENTITIES = {
   equipment: {
     label: "equipment",
     table: "equipment",
-    adminOnly: true,
+    needs: "kit",
     fields: [
       { name: "name", label: "Item", type: "text", required: true, max: 120 },
       { name: "category", label: "Category", type: "text", max: 60, half: true },
@@ -272,6 +284,7 @@ export const ENTITIES = {
   loan: {
     label: "check-out",
     table: "equipment_loans",
+    needs: "equipment",
     fields: [
       { name: "equipment_id", label: "Item", type: "select", required: true },
       { name: "crew_id", label: "Crew member", type: "select", half: true },
@@ -286,6 +299,7 @@ export const ENTITIES = {
   maintenance: {
     label: "maintenance job",
     table: "maintenance",
+    needs: "equipment",
     fields: [
       { name: "equipment_id", label: "Item", type: "select", required: true },
       { name: "kind", label: "Type", type: "select", options: choices("repair", "service", "inspection"), initial: "repair", required: true, half: true },
@@ -300,7 +314,8 @@ export const ENTITIES = {
   timeoff: {
     label: "time off",
     table: "crew_time_off",
-    membersMayDelete: true,
+    needs: "schedule",
+    deleteWithEdit: true,
     fields: [
       { name: "crew_id", label: "Crew member", type: "select", required: true },
       { name: "starts_on", label: "From", type: "date", required: true, half: true },
@@ -312,6 +327,7 @@ export const ENTITIES = {
   allocation: {
     label: "assignment",
     table: "allocations",
+    needs: "schedule",
     fields: [
       { name: "crew_id", label: "Crew member", type: "select" },
       { name: "equipment_id", label: "Equipment", type: "select" },
@@ -324,7 +340,8 @@ export const ENTITIES = {
   finance: {
     label: "money entry",
     table: "finance_entries",
-    adminOnly: true,
+    needs: "money",
+    deleteWithEdit: true,
     fields: [
       { name: "kind", label: "Type", type: "select", options: FINANCE_KINDS, initial: "income", required: true },
       { name: "amount", label: "Amount", type: "money", required: true, half: true },

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireAdmin } from "./auth";
+import { requireAdmin, requireArea } from "./auth";
 import { supabaseConfig } from "./config";
 import { leadUpdateSchema, loginSchema, type LeadUpdate, type LoginValues } from "./schemas";
 import { sessionClient } from "./supabase";
@@ -27,7 +27,7 @@ export async function signOut() {
 }
 
 export async function updateLead(id: string, values: LeadUpdate): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("leads");
   const parsed = leadUpdateSchema.safeParse(values);
   if (!z.uuid().safeParse(id).success || !parsed.success) return { error: "Invalid input." };
 
@@ -52,7 +52,7 @@ export async function deleteLead(id: string): Promise<Result> {
  * opens a project for them at the Lead stage.
  */
 export async function convertLead(id: string, withProject: boolean): Promise<Result & { clientId?: string }> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("leads");
   if (!z.uuid().safeParse(id).success) return { error: "Invalid input." };
 
   const { data: lead } = await supabase.from("leads").select("*").eq("id", id).maybeSingle();

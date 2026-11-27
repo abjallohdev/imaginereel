@@ -16,9 +16,9 @@ import type { Booking, Client, Project, Room } from "@/lib/studio/types";
 type Search = Promise<{ month?: string; day?: string; room?: string }>;
 
 async function Calendar({ searchParams }: { searchParams: Search }) {
-  const { supabase, role } = await requireMember();
+  const { supabase, can } = await requireMember();
   const params = await searchParams;
-  const isAdmin = role === "admin";
+  const isAdmin = can("admin");
 
   const today = isoDay(new Date());
   const monthParam = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? "") ? params.month! : null;
@@ -214,7 +214,7 @@ async function Calendar({ searchParams }: { searchParams: Search }) {
                             <RecordDialog name="booking" record={b} options={options} canDelete={isAdmin} trigger={<Button variant="ghost" size="sm" />}>
                               Edit
                             </RecordDialog>
-                            {isAdmin ? (
+                            {can("money") ? (
                               <RecordDialog
                                 name="finance"
                                 preset={{ kind: "agreed", booking_id: b.id, project_id: b.project_id ?? "", entry_date: b.starts_at.slice(0, 10), category: "Studio hire", description: `${roomName.get(b.room_id)} – ${b.client_name}`.slice(0, 200) }}

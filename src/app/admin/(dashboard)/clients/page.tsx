@@ -15,14 +15,15 @@ import { isWon, sourceLabel, SOURCES, winRate } from "@/lib/studio/pipeline";
 import type { Client, FinanceEntry, Project } from "@/lib/studio/types";
 
 async function Clients() {
-  const { supabase, role } = await requireMember();
-  const isAdmin = role === "admin";
+  const { supabase, can } = await requireMember();
+  const seesMoney = can("money");
+  const seesLeads = can("leads");
   const [clients, projects, finance, enquiries] = await Promise.all([
     readAll<Client>(supabase, "clients", "name"),
     readAll<Project>(supabase, "projects", "name"),
-    isAdmin ? readAll<FinanceEntry>(supabase, "finance_entries", "entry_date") : { rows: [] as FinanceEntry[], failed: false },
+    seesMoney ? readAll<FinanceEntry>(supabase, "finance_entries", "entry_date") : { rows: [] as FinanceEntry[], failed: false },
     // Sign-ups for an event aren't sales enquiries, so they don't count towards conversion.
-    isAdmin
+    seesLeads
       ? readAll<{ id: string; client_id: string | null }>(supabase, "leads", "created_at", (q) => q.in("intent", ["contact", "callback"]))
       : { rows: [] as { id: string; client_id: string | null }[], failed: false },
   ]);
@@ -43,7 +44,7 @@ async function Clients() {
       source: sourceLabel(c.source),
       projects: mine.length,
       won: mine.filter(isWon).length,
-      received: isAdmin ? received.join(" · ") : null,
+      received: seesMoney ? received.join(" · ") : null,
     };
   });
 
@@ -77,7 +78,7 @@ async function Clients() {
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground">Projects won, out of those won or lost</CardContent>
           </Card>
-          {isAdmin ? (
+          {seesLeads ? (
             <Card>
               <CardHeader>
                 <CardDescription>Enquiries turned into clients</CardDescription>
@@ -109,7 +110,7 @@ async function Clients() {
         </div>
         <Card className="min-w-0">
           <CardContent>
-            <ClientsTable rows={rows} money={isAdmin} />
+            <ClientsTable rows={rows} money={seesMoney} />
           </CardContent>
         </Card>
       </div>

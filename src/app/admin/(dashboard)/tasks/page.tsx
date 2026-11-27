@@ -21,7 +21,7 @@ const VIEWS = [
 ];
 
 async function Tasks({ searchParams }: { searchParams: Search }) {
-  const { supabase, role, user } = await requireMember();
+  const { supabase, user, can } = await requireMember();
   const asked = (await searchParams).tab;
   const view = VIEWS.find((v) => v.value === asked) ?? VIEWS[0];
   const [tasks, projects, crew] = await Promise.all([
@@ -77,7 +77,7 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
             <TasksTable
               rows={rows}
               crew={crew.rows.filter((c) => c.active).map((c) => ({ value: c.id, label: c.name }))}
-              canDelete={role === "admin"}
+              canDelete={can("admin")}
               empty={view.empty}
             />
           </CardContent>

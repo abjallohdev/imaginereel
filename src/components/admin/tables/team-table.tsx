@@ -5,14 +5,18 @@ import { MemberMenu } from "@/components/admin/team-controls";
 import { columnsFor, DataTable } from "@/components/data-table/data-table";
 import { Badge } from "@/components/ui/badge";
 import { formatWhen } from "@/lib/admin/leads";
+import { isAdminRole, roleLabel, ROLES, type Role } from "@/lib/admin/permissions";
 
 export type TeamRow = {
   id: string;
   name: string;
   email: string;
-  role: "admin" | "staff";
+  role: Role;
   lastSignIn: string;
   you: boolean;
+  /** The viewer may change this account, and may hand out admin roles. */
+  manage: boolean;
+  top: boolean;
 };
 
 const column = columnsFor<TeamRow>();
@@ -35,13 +39,13 @@ const columns = column.columns([
       </span>
     ),
   }),
-  column.accessor("role", {
+  // Sorted by seniority, searchable by name.
+  column.accessor((m) => `${ROLES.indexOf(m.role) + 10} ${roleLabel(m.role)}`, {
+    id: "role",
     header: "Role",
     sortFn: "basic",
-    cell: (c) => (
-      <Badge variant={c.getValue() === "admin" ? "default" : "secondary"} className="capitalize">
-        {c.getValue()}
-      </Badge>
+    cell: ({ row: { original: m } }) => (
+      <Badge variant={isAdminRole(m.role) ? "default" : "secondary"}>{roleLabel(m.role)}</Badge>
     ),
   }),
   column.accessor("lastSignIn", {
@@ -56,7 +60,7 @@ const columns = column.columns([
     id: "manage",
     header: () => <span className="sr-only">Manage</span>,
     meta: { className: "text-right" },
-    cell: ({ row: { original: m } }) => (m.you ? null : <MemberMenu id={m.id} email={m.email} role={m.role} />),
+    cell: ({ row: { original: m } }) => (m.manage ? <MemberMenu id={m.id} email={m.email} role={m.role} top={m.top} /> : null),
   }),
 ]);
 

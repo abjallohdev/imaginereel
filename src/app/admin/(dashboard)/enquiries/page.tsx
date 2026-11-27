@@ -8,14 +8,14 @@ import { PageHeader } from "@/components/admin/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { INTENT_LABELS, leadQuery, parseFilters, parseSort, STATUSES, type Lead } from "@/lib/admin/leads";
 
 const PAGE_SIZE = 25;
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
 async function Enquiries({ searchParams }: { searchParams: Search }) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("leads");
   const params = await searchParams;
   const filters = parseFilters(params);
   const sort = parseSort(params);

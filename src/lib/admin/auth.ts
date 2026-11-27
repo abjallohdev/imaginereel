@@ -3,9 +3,10 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { supabaseConfig } from "./config";
+import { allows, toRole, type Area, type Need, type Role } from "./permissions";
 import { sessionClient } from "./supabase";
 
-export type Role = "admin" | "staff";
+export type { Role };
 
 /**
  * The gate for every dashboard page, action and download. getUser() verifies the token with
@@ -27,14 +28,22 @@ export const requireMember = cache(async () => {
   // "*" so this also works before 003-studio.sql adds the role column.
   const { data } = await supabase.from("admins").select("*").eq("user_id", user.id).maybeSingle();
   if (!data) redirect("/admin/login?denied=1");
-  const role: Role = data.role === "staff" ? "staff" : "admin";
+  // No role column at all means the very first setup, where everyone listed is an admin.
+  const role: Role = data.role === undefined ? "super_admin" : toRole(data.role);
 
-  return { supabase, user, role };
+  return { supabase, user, role, can: (need: Need) => allows(role, need) };
 });
 
-/** Enquiries, website content, money and accounts: admins only. Staff are sent to Today. */
+/** For one part of the studio's work. Anyone else is sent to Today. */
+export async function requireArea(area: Area) {
+  const member = await requireMember();
+  if (!member.can(area)) redirect("/admin");
+  return member;
+}
+
+/** Staff accounts, the activity log, rooms, the crew list and deleting records. */
 export const requireAdmin = cache(async () => {
   const member = await requireMember();
-  if (member.role !== "admin") redirect("/admin");
+  if (!member.can("admin")) redirect("/admin");
   return member;
 });

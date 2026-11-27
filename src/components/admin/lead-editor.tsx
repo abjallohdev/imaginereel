@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/components/admin/permissions-provider";
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2 } from "lucide-react";
@@ -32,6 +33,7 @@ import { leadUpdateSchema, type LeadUpdate } from "@/lib/admin/schemas";
 const OPTIONS = STATUSES.map((s) => ({ value: s, label: s[0].toUpperCase() + s.slice(1) }));
 
 export function LeadEditor({ id, name, initial }: { id: string; name: string; initial: LeadUpdate }) {
+  const can = useCan();
   const [message, setMessage] = useState<{ text: string; failed: boolean }>();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -101,6 +103,7 @@ export function LeadEditor({ id, name, initial }: { id: string; name: string; in
             </p>
           ) : null}
         </CardContent>
+        {can("admin") ? (
         <CardFooter className="justify-end">
           <AlertDialog open={confirming} onOpenChange={setConfirming}>
             <AlertDialogTrigger render={<Button type="button" variant="destructive" size="sm" />}>
@@ -123,6 +126,7 @@ export function LeadEditor({ id, name, initial }: { id: string; name: string; in
             </AlertDialogContent>
           </AlertDialog>
         </CardFooter>
+        ) : null}
       </Card>
     </form>
   );

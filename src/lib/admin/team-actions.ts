@@ -5,8 +5,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin, requireMember } from "./auth";
 import { supabaseConfig } from "./config";
-import { teamClient, temporaryPassword } from "./team";
-import { memberSchema, passwordSchema, ROLES, type MemberValues, type PasswordValues } from "./team-schemas";
+import { isAdminRole, ROLES, roleLabel, toRole, type Role } from "./permissions";
+import { isTopLevel, teamClient, temporaryPassword } from "./team";
+import { memberSchema, passwordSchema, type MemberValues, type PasswordValues } from "./team-schemas";
 
 type Result = { error?: string; password?: string };
 
@@ -23,6 +24,11 @@ async function record(
   if (error) console.error("[activity] not recorded:", error.message);
 }
 
+const NOT_YOURS = "Only a Super Admin can do that to an admin account.";
+/** The database refuses role names it doesn't know yet. */
+const roleProblem = (code: string | undefined, fallback: string) =>
+  code === "23514" ? "Run supabase/011-roles.sql in the Supabase SQL editor first." : fallback;
+
 const emailOf = async (id: string) => (await teamClient().auth.admin.getUserById(id)).data.user?.email ?? "";
 
 /**
@@ -30,20 +36,24 @@ const emailOf = async (id: string) => (await teamClient().auth.admin.getUserById
  * the studio can never be left without one.
  */
 async function otherMember(id: string) {
-  const { user } = await requireAdmin();
+  const { user, role } = await requireAdmin();
   if (!z.uuid().safeParse(id).success) return { error: "Invalid input." };
   if (id === user.id) return { error: "You can’t do this to your own account." };
   const supabase = teamClient();
   // Only accounts that belong to the dashboard can be touched.
-  const { data } = await supabase.from("admins").select("user_id").eq("user_id", id).maybeSingle();
-  return data ? { supabase, actor: user } : { error: "That person isn’t on the team." };
+  const { data } = await supabase.from("admins").select("*").eq("user_id", id).maybeSingle();
+  if (!data) return { error: "That person isn’t on the team." };
+  const top = await isTopLevel(role);
+  if (!top && isAdminRole(toRole(data.role))) return { error: NOT_YOURS };
+  return { supabase, actor: user, top };
 }
 
 export async function addMember(values: MemberValues): Promise<Result> {
-  const { user: actor } = await requireAdmin();
+  const { user: actor, role: mine } = await requireAdmin();
   const parsed = memberSchema.safeParse(values);
   if (!parsed.success) return { error: "Please check the highlighted fields." };
   const { name, email, role } = parsed.data;
+  if (isAdminRole(role) && !(await isTopLevel(mine))) return { error: NOT_YOURS };
 
   const supabase = teamClient();
   const password = temporaryPassword();
@@ -65,21 +75,22 @@ export async function addMember(values: MemberValues): Promise<Result> {
   const { error: roleError } = await supabase.from("admins").insert({ user_id: data.user.id, role });
   if (roleError) {
     await supabase.auth.admin.deleteUser(data.user.id);
-    return { error: "Couldn’t set their role, so no account was created." };
+    return { error: roleProblem(roleError.code, "Couldn’t set their role, so no account was created.") };
   }
-  await record(actor, "added", data.user.id, `${email} as ${role}`);
+  await record(actor, "added", data.user.id, `${email} as ${roleLabel(role)}`);
   revalidatePath("/admin/team");
   return { password };
 }
 
-export async function changeRole(id: string, role: (typeof ROLES)[number]): Promise<Result> {
+export async function changeRole(id: string, role: Role): Promise<Result> {
   const target = await otherMember(id);
   if (!target.supabase) return { error: target.error };
   if (!ROLES.includes(role)) return { error: "Invalid role." };
+  if (isAdminRole(role) && !target.top) return { error: NOT_YOURS };
 
   const { error } = await target.supabase.from("admins").update({ role }).eq("user_id", id);
-  if (error) return { error: "Couldn’t change the role." };
-  await record(target.actor, "role changed", id, `${await emailOf(id)} to ${role}`);
+  if (error) return { error: roleProblem(error.code, "Couldn’t change the role.") };
+  await record(target.actor, "role changed", id, `${await emailOf(id)} to ${roleLabel(role)}`);
   revalidatePath("/admin/team");
   return {};
 }

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireMember } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { sniffPaper } from "@/lib/admin/upload";
 import { WORK_STAGES } from "./pipeline";
 
@@ -16,7 +16,7 @@ const fields = z.object({
 
 /** Add a document or picture to a project. The database checks who may. */
 export async function uploadProjectFile(form: FormData): Promise<Result> {
-  const { supabase } = await requireMember();
+  const { supabase } = await requireArea("work");
   const parsed = fields.safeParse({
     projectId: form.get("projectId"),
     title: form.get("title") ?? "",
@@ -51,10 +51,10 @@ export async function uploadProjectFile(form: FormData): Promise<Result> {
 
 /** Remove a file or link. Staff may only remove their own; the stored file goes with it. */
 export async function removeProjectFile(id: string): Promise<Result> {
-  const { supabase, user, role } = await requireMember();
+  const { supabase, user, can } = await requireArea("work");
   if (!z.uuid().safeParse(id).success) return { error: "Invalid input." };
   const { data: row } = await supabase.from("project_files").select("file_path,uploaded_by").eq("id", id).maybeSingle();
-  if (!row || (role !== "admin" && row.uploaded_by !== user.id)) return { error: "Only an admin can remove that." };
+  if (!row || (!can("admin") && row.uploaded_by !== user.id)) return { error: "Only an admin can remove that." };
 
   // The file first: the right to remove it is judged from the record.
   if (row.file_path) await supabase.storage.from("project-files").remove([row.file_path]);

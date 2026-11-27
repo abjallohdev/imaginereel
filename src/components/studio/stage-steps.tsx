@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/components/admin/permissions-provider";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { STAGES, stageRank, type Stage } from "@/lib/studio/pipeline";
 
 /** Where the job is on its way from enquiry to payment, with one press to move it on. */
 export function StageSteps({ id, stage }: { id: string; stage: Stage }) {
+  const can = useCan();
   const [pending, startTransition] = useTransition();
   const [problem, setProblem] = useState<string>();
   const path = STAGES.filter((s) => s.value !== "lost");
@@ -42,7 +44,7 @@ export function StageSteps({ id, stage }: { id: string; stage: Stage }) {
       </ol>
       <div className="flex flex-wrap items-center gap-3 text-sm">
         {lost ? <p className="text-muted-foreground">This job was lost. Edit the project to reopen it.</p> : null}
-        {next ? (
+        {next && can("projects") ? (
           <Button
             size="sm"
             variant="outline"

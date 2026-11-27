@@ -3,13 +3,13 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/admin/page-header";
 import { SectionForm } from "@/components/admin/section-form";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { isSectionKey, resolveSection, section } from "@/lib/site-content";
 
 type Params = Promise<{ key: string }>;
 
 async function Editor({ params }: { params: Params }) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("website");
   const { key } = await params;
   if (!isSectionKey(key)) notFound();
 

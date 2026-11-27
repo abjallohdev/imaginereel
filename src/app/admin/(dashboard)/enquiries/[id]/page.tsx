@@ -9,14 +9,14 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { formatWhen, INTENT_LABELS, type Lead } from "@/lib/admin/leads";
 import { z } from "zod";
 
 type Params = Promise<{ id: string }>;
 
 async function Detail({ params }: { params: Params }) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("leads");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 

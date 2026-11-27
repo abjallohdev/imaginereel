@@ -20,8 +20,8 @@ import type { Allocation, Crew, Equipment, Loan, Maintenance, Project } from "@/
 type Params = Promise<{ id: string }>;
 
 async function Detail({ params }: { params: Params }) {
-  const { supabase, role } = await requireMember();
-  const isAdmin = role === "admin";
+  const { supabase, can } = await requireMember();
+  const isAdmin = can("admin");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const { data } = await supabase.from("equipment").select("*").eq("id", id).maybeSingle();
@@ -83,8 +83,7 @@ async function Detail({ params }: { params: Params }) {
               <Wrench />
               Maintenance
             </RecordDialog>
-            {isAdmin ? (
-              <>
+            <>
                 <RecordDialog
                   name="finance"
                   preset={{ kind: "expense", category: "Maintenance", description: item.name.slice(0, 200), entry_date: today }}
@@ -93,12 +92,11 @@ async function Detail({ params }: { params: Params }) {
                   <Wallet />
                   Record cost
                 </RecordDialog>
-                <RecordDialog name="equipment" record={item} canDelete trigger={<Button variant="outline" />}>
+                <RecordDialog name="equipment" record={item} canDelete={isAdmin} trigger={<Button variant="outline" />}>
                   <Pencil />
                   Edit
                 </RecordDialog>
               </>
-            ) : null}
           </>
         }
       />

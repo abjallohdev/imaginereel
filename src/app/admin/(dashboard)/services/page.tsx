@@ -7,12 +7,12 @@ import { RecordDialog } from "@/components/studio/record-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import type { Service } from "@/lib/showcase";
 import { readAll } from "@/lib/studio/data";
 
 async function Services() {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("website");
   const records = await readAll<Service>(supabase, "services", "name");
   if (records.failed) {
     return (

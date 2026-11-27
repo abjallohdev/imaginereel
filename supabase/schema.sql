@@ -44,9 +44,16 @@ drop policy if exists "see own admin row" on public.admins;
 create policy "see own admin row" on public.admins
   for select to authenticated using (user_id = (select auth.uid()));
 
-create or replace function public.is_admin() returns boolean
-language sql stable security definer set search_path = ''
-as $$ select exists (select 1 from public.admins where user_id = (select auth.uid())) $$;
+-- Created only the first time: later files give this a narrower meaning (admins, not all staff),
+-- and re-running this one must not undo that.
+do $do$
+begin
+  if to_regprocedure('public.is_admin()') is null then
+    create function public.is_admin() returns boolean
+    language sql stable security definer set search_path = ''
+    as $$ select exists (select 1 from public.admins where user_id = (select auth.uid())) $$;
+  end if;
+end $do$;
 
 revoke all on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;

@@ -28,8 +28,9 @@ type Params = Promise<{ id: string }>;
 type Search = Promise<{ tab?: string }>;
 
 async function Detail({ params, searchParams }: { params: Params; searchParams: Search }) {
-  const { supabase, role, user } = await requireMember();
-  const isAdmin = role === "admin";
+  const { supabase, role, user, can } = await requireMember();
+  const isAdmin = can("admin");
+  const seesMoney = can("money");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
@@ -47,7 +48,7 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
     readAll<Crew>(supabase, "crew", "name"),
     readAll<Equipment>(supabase, "equipment", "name"),
     // Staff are never sent money, and the database would refuse them anyway.
-    isAdmin ? mine<FinanceEntry>("finance_entries", "entry_date") : { rows: [] as FinanceEntry[], failed: false },
+    seesMoney ? mine<FinanceEntry>("finance_entries", "entry_date") : { rows: [] as FinanceEntry[], failed: false },
     readAll<Client>(supabase, "clients", "name"),
     mine<ProjectMember>("project_members", "created_at"),
     mine<ProjectFile>("project_files", "created_at"),
@@ -62,7 +63,7 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
     { value: "files", label: "Files" },
     { value: "schedule", label: "Schedule" },
     { value: "paperwork", label: "Paperwork" },
-    ...(isAdmin ? [{ value: "money", label: "Money" }] : []),
+    ...(seesMoney ? [{ value: "money", label: "Money" }] : []),
   ];
   const asked = (await searchParams).tab;
   const view = tabs.some((t) => t.value === asked) ? asked! : "overview";
@@ -89,7 +90,7 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
     tasks: tasks.rows.filter((t) => (t.stage ?? "") === s.value),
     files: files.rows.filter((f) => (f.stage ?? "") === s.value),
   }));
-  const mayRemove = (f: ProjectFile) => isAdmin || f.uploaded_by === user.id;
+  const mayRemove = (f: ProjectFile) => isAdmin || (can("work") && f.uploaded_by === user.id);
   const notReady = <p className="text-muted-foreground">Run supabase/010-production.sql in the Supabase SQL editor to use this.</p>;
   const names = new Map<string, string>([...crew.rows, ...kit.rows, ...rooms.rows].map((r) => [r.id, r.name]));
   const money_ = CURRENCIES.map((currency) => ({ currency, entries: finance.rows.filter((e) => e.currency === currency) })).filter((c) => c.entries.length);
@@ -322,7 +323,7 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
           </>
         ) : null}
 
-        {view === "money" && isAdmin ? (
+        {view === "money" && seesMoney ? (
           <div className="grid items-start gap-4">
             {client ? (
               <div className="flex flex-wrap gap-2">
@@ -339,7 +340,7 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
           <Card>
             <CardHeader>
               <CardTitle>Budget and money</CardTitle>
-              <CardDescription>Only admins see this</CardDescription>
+              <CardDescription>Only admins and finance see this</CardDescription>
               <CardAction>
                 <RecordDialog
                   name="finance"

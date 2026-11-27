@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/components/admin/permissions-provider";
 import { useState } from "react";
 import { Loader2, Paperclip, Upload } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import { prepareImage } from "@/lib/admin/resize";
 import { uploadAgreementFile } from "@/lib/studio/legal-actions";
 
 export function AgreementFile({ id, title, hasFile }: { id: string; title: string; hasFile: boolean }) {
+  const can = useCan();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
 
@@ -34,6 +36,7 @@ export function AgreementFile({ id, title, hasFile }: { id: string; title: strin
           Open
         </a>
       ) : null}
+      {can("paperwork") ? (
       <Button variant="ghost" size={hasFile ? "icon-sm" : "sm"} disabled={busy} render={<label />} nativeButton={false}>
         {busy ? <Loader2 className="animate-spin" /> : <Upload />}
         <span className={hasFile ? "sr-only" : ""}>{hasFile ? `Replace file for ${title}` : "Attach"}</span>
@@ -48,6 +51,7 @@ export function AgreementFile({ id, title, hasFile }: { id: string; title: strin
           }}
         />
       </Button>
+      ) : null}
       {problem ? <span role="alert" className="text-xs text-destructive">{problem}</span> : null}
     </span>
   );

@@ -24,8 +24,8 @@ const VIEWS = [
 ];
 
 async function Portfolio({ searchParams }: { searchParams: Search }) {
-  const { supabase, role } = await requireMember();
-  const isAdmin = role === "admin";
+  const { supabase, can } = await requireMember();
+  const publisher = can("website");
   const asked = (await searchParams).status;
   const status = VIEWS.find((v) => v.value === asked)?.value ?? "";
   const [records, projects] = await Promise.all([
@@ -50,16 +50,16 @@ async function Portfolio({ searchParams }: { searchParams: Search }) {
         crumbs={[{ label: "Portfolio" }]}
         title="Portfolio"
         description={
-          isAdmin
+          publisher
             ? "Nothing appears on the website until you publish it."
-            : "Add finished work and send it for approval. An admin publishes it."
+            : "Add finished work and send it for approval. An admin or content manager publishes it."
         }
         actions={
           <>
             <Link href="/work" target="_blank" className={buttonVariants({ variant: "outline" })}>
               View on site
             </Link>
-            {isAdmin ? (
+            {publisher ? (
               <RecordDialog name="portfolio" options={{ project_id: choices }} trigger={<Button />}>
                 <Plus />
                 New piece
@@ -85,7 +85,7 @@ async function Portfolio({ searchParams }: { searchParams: Search }) {
             <PortfolioTable
               rows={status ? newest.filter((p) => p.status === status) : newest}
               projects={choices}
-              isAdmin={isAdmin}
+              publisher={publisher}
             />
           </CardContent>
         </Card>

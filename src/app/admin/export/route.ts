@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { toCsv } from "@/lib/admin/csv";
 import { leadQuery, parseFilters, parseSort, type Lead } from "@/lib/admin/leads";
 
@@ -8,7 +8,7 @@ const CHUNK = 1000;
 /** Downloads the enquiries matching the dashboard's current filters. */
 export async function GET(request: NextRequest) {
   const search = request.nextUrl.searchParams;
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("leads");
   const params = Object.fromEntries(search);
   const filters = parseFilters(params);
   const sort = parseSort(params);

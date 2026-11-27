@@ -6,14 +6,14 @@ import { PageHeader } from "@/components/admin/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { formatWhen, INTENT_LABELS } from "@/lib/admin/leads";
 import { overview } from "@/lib/admin/stats";
 import { getCurrentEvent } from "@/lib/current-event";
 import { eventTitle } from "@/lib/events";
 
 async function Overview() {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("leads");
   const [data, event] = await Promise.all([overview(supabase), getCurrentEvent()]);
 
   const stats = [

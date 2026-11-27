@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { Paper } from "@/components/billing/paper";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import type { Doc, Settings } from "@/lib/billing/types";
 import { dayMonth } from "@/lib/studio/dates";
 import { money } from "@/lib/studio/money";
@@ -11,7 +11,7 @@ import type { FinanceEntry } from "@/lib/studio/types";
 type Params = Promise<{ id: string }>;
 
 async function Print({ params }: { params: Params }) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const { data } = await supabase.from("finance_entries").select("*").eq("id", id).maybeSingle();

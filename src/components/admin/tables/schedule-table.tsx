@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { columnsFor, DataTable } from "@/components/data-table/data-table";
 import { Tag } from "@/components/studio/bits";
+import { useCan } from "@/components/admin/permissions-provider";
 import { RecordDialog } from "@/components/studio/record-dialog";
 import { Button } from "@/components/ui/button";
 import { addDays, isoDay, onDay, shortDay, span } from "@/lib/studio/dates";
@@ -36,6 +37,7 @@ const column = columnsFor<ResourceRow>();
 
 /** A week's rota: one row per person or item, one column per day. */
 export function ScheduleTable({ kind, rows, weekStart, today, options, isAdmin, empty }: Props) {
+  const can = useCan();
   const columns = useMemo(() => {
     const field = kind === "crew" ? "crew_id" : "equipment_id";
     const days = Array.from({ length: 7 }, (_, i) => addDays(new Date(`${weekStart}T00:00:00Z`), i));
@@ -56,8 +58,8 @@ export function ScheduleTable({ kind, rows, weekStart, today, options, isAdmin, 
             <span className="block text-sm font-medium break-words">{r.name}</span>
             <span className="block text-muted-foreground">{r.sub}</span>
             {r.state ? <Tag value={r.state} /> : null}
-            {isAdmin ? (
-              <RecordDialog name={kind} record={r.record} canDelete trigger={<Button variant="link" size="xs" className="h-auto p-0" />}>
+            {isAdmin || (kind === "equipment" && can("kit")) ? (
+              <RecordDialog name={kind} record={r.record} canDelete={isAdmin} trigger={<Button variant="link" size="xs" className="h-auto p-0" />}>
                 Edit
               </RecordDialog>
             ) : null}
@@ -79,7 +81,13 @@ export function ScheduleTable({ kind, rows, weekStart, today, options, isAdmin, 
             <div className="grid gap-1">
               {r.items
                 .filter((a) => onDay(a.starts_at, a.ends_at, d))
-                .map((a) => (
+                .map((a) =>
+                  !can("schedule") ? (
+                    <span key={a.id} className="grid min-w-0 rounded-md bg-primary p-1.5 whitespace-normal text-primary-foreground">
+                      <span className="font-medium">{span(a.starts_at, a.ends_at)}</span>
+                      <span className="truncate opacity-80">{a.label}</span>
+                    </span>
+                  ) : (
                   <RecordDialog
                     key={a.id}
                     name="allocation"
@@ -91,7 +99,8 @@ export function ScheduleTable({ kind, rows, weekStart, today, options, isAdmin, 
                     <span className="font-medium">{span(a.starts_at, a.ends_at)}</span>
                     <span className="truncate opacity-80">{a.label}</span>
                   </RecordDialog>
-                ))}
+                  ),
+                )}
               {r.off.some(([from, to]) => from <= day && to >= day) ? (
                 <span className="rounded-md bg-rose-100 p-1.5 text-center font-medium text-rose-900 dark:bg-rose-400/20 dark:text-rose-300">Off</span>
               ) : r.bookable ? (
@@ -109,7 +118,7 @@ export function ScheduleTable({ kind, rows, weekStart, today, options, isAdmin, 
         });
       }),
     ]);
-  }, [kind, weekStart, today, options, isAdmin]);
+  }, [kind, weekStart, today, options, isAdmin, can]);
 
   return (
     <DataTable

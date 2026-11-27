@@ -28,6 +28,14 @@ These steps are only for the first admin; add everyone else from the **Staff** p
 There is no "forgot password" link: an admin resets it on the Staff page. If the only admin is locked
 out, reset it from the Supabase dashboard.
 
+Once `011-roles.sql` has been run, a row added by hand is only a **Viewer**. To make someone a Super
+Admin from the SQL Editor:
+
+```sql
+update public.admins set role = 'super_admin'
+where user_id = (select id from auth.users where email = 'you@example.com');
+```
+
 ## 2. Email alerts (optional, Resend)
 
 1. Create an account at <https://resend.com> and verify your sending domain (DNS records).
@@ -73,8 +81,8 @@ it in Vercel. Vercel's free Hobby plan is for non-commercial use, so a studio ne
 ## Finding your way
 
 The sidebar is grouped by task: **Today**; **Work** (projects, clients, contracts); **Schedule**
-(studio calendar, crew, equipment); and, for admins, **Money**, **Website** and **Settings**. A project
-page has Work, Schedule, Paperwork and (admins) Money tabs.
+(studio calendar, crew, equipment); then **Money**, **Website** and **Settings** for the roles that use
+them. A project page has Overview, Workflow, Files, Schedule, Paperwork and Money tabs.
 
 ## Today
 
@@ -87,18 +95,14 @@ Run all of `supabase/003-studio.sql` in the SQL Editor once. Existing accounts s
 
 ### Who can do what
 
-| | Admin | Staff |
-| --- | --- | --- |
-| Calendar, projects, deliverables, tasks, crew and kit assignments | add, edit, delete | add and edit |
-| Rooms, crew list, equipment list | manage | view |
-| Finance, enquiries, website events | manage | no access |
+See **Roles and permissions** below.
 
 ### Staff accounts
 
 **Staff** (admins only) adds people, changes roles, resets passwords and removes access. A new
 account gets a temporary password that is shown **once**: pass it on privately and ask the person to
 change it (account menu, bottom left → **Change password**). You can't demote or remove yourself, so
-there is always an admin.
+there is always an admin. Only a Super Admin can create, change or remove admin accounts.
 
 Resetting a password may not end sessions that are already signed in. To shut someone out at once,
 **Remove** them: every request checks that they are still on the team.
@@ -246,6 +250,33 @@ dashboard:** saving a project or task needs it.
 - **Tasks** (Work menu): open, mine, overdue and done, across all projects. "Mine" matches the email
   on a crew record with the email you sign in with.
 - The agreed fee stays under the Money tab, which only admins see.
+
+## Roles and permissions
+
+Run all of `supabase/011-roles.sql` once, after 010. Existing admins become **Super Admins** and
+existing staff become **Project Managers**; narrow people's roles afterwards on the Staff page. If
+you ever re-run an earlier SQL file, run 011 again.
+
+| Role | Can change |
+|---|---|
+| Super Admin | Everything, including other admins |
+| Administrator | Everything, and staff accounts below admin |
+| Project Manager | Projects, tasks, clients, bookings, assignments, check-outs, releases, portfolio drafts |
+| Producer | The same, except client records |
+| Photographer / Videographer | Tasks, deliverables, files, check-outs, releases, portfolio drafts |
+| Video Editor | Tasks, deliverables, files, portfolio drafts |
+| Finance Officer | Quotes, invoices, payments, receipts, payouts, rates |
+| Sales / Marketing | Enquiries, clients, projects, bookings |
+| Equipment Manager | The kit list, check-outs, repairs, assignments, time off |
+| Content Manager | Website pages, events, services, testimonials, portfolio publishing |
+| Viewer | Nothing |
+
+- Everyone on the team can **see** projects, clients, schedules, equipment and the portfolio.
+- **Money** is seen only by admins and Finance Officers; **enquiries** only by admins and Sales.
+- **Deleting** records stays with admins, apart from a few small things (team members on a project,
+  time off, and the money, services or testimonials a role itself manages).
+- Rooms, the crew list, staff accounts and the activity log are for admins.
+- The database enforces this, not only the screens.
 
 ## Good to know
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "@/components/admin/permissions-provider";
 import { useState } from "react";
 import { ExternalLink, Paperclip, Trash2, Upload } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import type { ProjectFile } from "@/lib/studio/types";
 const STAGE_CHOICES = [{ value: "", label: "Any time" }, ...WORK_STAGES];
 
 export function FileUpload({ projectId }: { projectId: string }) {
+  const can = useCan();
   const [title, setTitle] = useState("");
   const [stage, setStage] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -44,6 +46,8 @@ export function FileUpload({ projectId }: { projectId: string }) {
     }
     setBusy(false);
   }
+
+  if (!can("work")) return null;
 
   return (
     <form

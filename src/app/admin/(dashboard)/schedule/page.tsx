@@ -19,8 +19,8 @@ import type { Allocation, Crew, Equipment, Project, TimeOff } from "@/lib/studio
 type Search = Promise<{ week?: string; view?: string }>;
 
 async function Schedule({ searchParams }: { searchParams: Search }) {
-  const { supabase, role } = await requireMember();
-  const isAdmin = role === "admin";
+  const { supabase, can } = await requireMember();
+  const isAdmin = can("admin");
   const { week, view: asked } = await searchParams;
   const view = asked === "availability" || asked === "off" ? asked : "week";
   const start = startOfWeek(parseDay(week) ?? parseDay(isoDay(new Date()))!);
@@ -152,12 +152,10 @@ async function Schedule({ searchParams }: { searchParams: Search }) {
           <Card key={group.title} className="min-w-0">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>{group.title}</CardTitle>
-              {isAdmin ? (
-                <RecordDialog name={group.kind} trigger={<Button size="sm" variant="outline" />}>
-                  <Plus />
-                  Add {group.kind === "crew" ? "person" : "item"}
-                </RecordDialog>
-              ) : null}
+              <RecordDialog name={group.kind} trigger={<Button size="sm" variant="outline" />}>
+                <Plus />
+                Add {group.kind === "crew" ? "person" : "item"}
+              </RecordDialog>
             </CardHeader>
             <CardContent>
               <ScheduleTable

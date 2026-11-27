@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/admin/auth";
+import { requireArea } from "@/lib/admin/auth";
 import { sniffPaper as sniff } from "@/lib/admin/upload";
 import {
   documentSchema,
@@ -38,7 +38,7 @@ const done = (id?: string): Result => {
 /* ---------- quotes and invoices ---------- */
 
 export async function saveDocument(id: string | null, kind: Kind, values: DocumentValues, issue: boolean): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const parsed = documentSchema.safeParse(values);
   if (!parsed.success || (id !== null && !isId(id)) || !["quote", "invoice"].includes(kind)) return bad;
   const v = parsed.data;
@@ -71,7 +71,7 @@ export async function saveDocument(id: string | null, kind: Kind, values: Docume
 }
 
 export async function decideQuote(id: string, status: "accepted" | "declined"): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   if (!isId(id) || !["accepted", "declined"].includes(status)) return bad;
   const { data, error } = await supabase.from("documents").update({ status }).eq("id", id).select("project_id");
   if (error || !data?.length) return explain(error, "Couldn’t update the quote.");
@@ -83,7 +83,7 @@ export async function decideQuote(id: string, status: "accepted" | "declined"): 
 }
 
 export async function invoiceFromQuote(id: string): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   if (!isId(id)) return bad;
   const { data } = await supabase.from("documents").select("*").eq("id", id).maybeSingle();
   const quote = data as Doc | null;
@@ -115,7 +115,7 @@ export async function invoiceFromQuote(id: string): Promise<Result> {
 }
 
 export async function voidInvoice(id: string): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   if (!isId(id)) return bad;
   const { data, error } = await supabase.from("documents").update({ status: "void" }).eq("id", id).select("id");
   if (error || !data?.length) return explain(error, "Couldn’t void it.");
@@ -123,7 +123,7 @@ export async function voidInvoice(id: string): Promise<Result> {
 }
 
 export async function deleteDraft(id: string): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   if (!isId(id)) return bad;
   const { data, error } = await supabase.from("documents").delete().eq("id", id).eq("status", "draft").select("id");
   if (error || !data?.length) return explain(error, "Couldn’t delete it.");
@@ -131,7 +131,7 @@ export async function deleteDraft(id: string): Promise<Result> {
 }
 
 export async function recordPayment(invoiceId: string, values: PaymentValues): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const parsed = paymentSchema.safeParse(values);
   if (!parsed.success || !isId(invoiceId)) return bad;
   const { data: doc } = await supabase.from("documents").select("currency,number").eq("id", invoiceId).maybeSingle();
@@ -157,7 +157,7 @@ export async function recordPayment(invoiceId: string, values: PaymentValues): P
 /* ---------- settings, rates, payouts ---------- */
 
 export async function saveBillingSettings(values: SettingsValues): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const parsed = settingsSchema.safeParse(values);
   if (!parsed.success) return bad;
   const v = parsed.data;
@@ -171,7 +171,7 @@ export async function saveBillingSettings(values: SettingsValues): Promise<Resul
 }
 
 export async function saveRate(crewId: string, values: RateValues): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const parsed = rateSchema.safeParse(values);
   if (!parsed.success || !isId(crewId)) return bad;
   const { error } = await supabase
@@ -182,7 +182,7 @@ export async function saveRate(crewId: string, values: RateValues): Promise<Resu
 }
 
 export async function createPayout(values: PayoutValues, allocationId: string | null): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const parsed = payoutSchema.safeParse(values);
   if (!parsed.success || (allocationId !== null && !isId(allocationId))) return bad;
   const v = parsed.data;
@@ -200,7 +200,7 @@ export async function setPayout(
   id: string,
   change: { status: "paid"; paid_on: string; method: string } | { status: "pending" },
 ): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const schema = z.discriminatedUnion("status", [
     z.object({ status: z.literal("paid"), paid_on: z.iso.date(), method: z.string().max(40) }),
     z.object({ status: z.literal("pending") }),
@@ -213,7 +213,7 @@ export async function setPayout(
 }
 
 export async function deletePayout(id: string): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   if (!isId(id)) return bad;
   const { data, error } = await supabase.from("crew_payouts").delete().eq("id", id).select("id");
   if (error || !data?.length) return explain(error, "Couldn’t delete it.");
@@ -223,7 +223,7 @@ export async function deletePayout(id: string): Promise<Result> {
 /* ---------- expense receipts ---------- */
 
 export async function uploadReceipt(entryId: string, form: FormData): Promise<Result> {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireArea("money");
   const file = form.get("file");
   if (!isId(entryId) || !(file instanceof File) || file.size === 0) return { error: "Choose a file." };
   if (file.size > 4 * 1024 * 1024) return { error: "Receipts must be 4 MB or smaller." };
