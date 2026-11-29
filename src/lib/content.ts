@@ -5,7 +5,7 @@
 export const SITE = {
   name: "iMAGiNEREEL STUDiOS",
   shortName: "iMAGiNEREEL",
-  origin: process.env.NEXT_PUBLIC_SITE_ORIGIN ?? "https://www.imaginereel.com",
+  origin: process.env.NEXT_PUBLIC_SITE_ORIGIN ?? "https://www.imaginereelstudios.com",
   description:
     "iMAGiNEREEL STUDiOS — film, audio, photography and creative content in Sierra Leone, with space for hire.",
   email: "info@imaginereelstudios.com",

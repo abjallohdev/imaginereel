@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { Plus } from "lucide-react";
 import { LinkTabs } from "@/components/admin/link-tabs";
 import { PageHeader } from "@/components/admin/page-header";
@@ -56,9 +55,9 @@ async function Portfolio({ searchParams }: { searchParams: Search }) {
         }
         actions={
           <>
-            <Link href="/#work" target="_blank" className={buttonVariants({ variant: "outline" })}>
+            <a href="/view-site#work" target="_blank" rel="noopener" className={buttonVariants({ variant: "outline" })}>
               View on site
-            </Link>
+            </a>
             {publisher ? (
               <RecordDialog name="portfolio" options={{ project_id: choices }} trigger={<Button />}>
                 <Plus />

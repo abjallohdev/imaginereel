@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
 import { TestimonialsTable } from "@/components/admin/tables/showcase-tables";
@@ -35,9 +34,9 @@ async function Testimonials() {
         description="Client words for the website, published only with their agreement."
         actions={
           <>
-            <Link href="/#work" target="_blank" className={buttonVariants({ variant: "outline" })}>
+            <a href="/view-site#work" target="_blank" rel="noopener" className={buttonVariants({ variant: "outline" })}>
               View on site
-            </Link>
+            </a>
             <RecordDialog name="testimonial" options={{ project_id: choices }} trigger={<Button />}>
               <Plus />
               New testimonial

@@ -39,8 +39,7 @@ export default function LoginPage({ searchParams }: { searchParams: Search }) {
     <main className="grid min-h-svh lg:grid-cols-2">
       <div className="flex flex-col gap-4 p-6 md:p-10">
         <div className="flex items-center justify-between gap-2">
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/" className="flex items-center gap-2.5 font-medium">
+          <a href="/view-site" className="flex items-center gap-2.5 font-medium">
             <Image src="/assets/event/logo-mark.png" alt="" width={32} height={32} className="size-8 rounded-lg" unoptimized />
             <span className="brand">{SITE.name}</span>
           </a>
@@ -58,8 +57,7 @@ export default function LoginPage({ searchParams }: { searchParams: Search }) {
 
         <p className="text-center text-sm">
           {/* A full load is intended: the website is a separate root layout. */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/" className="text-muted-foreground hover:text-foreground">
+          <a href="/view-site" className="text-muted-foreground hover:text-foreground">
             ← Back to the website
           </a>
         </p>

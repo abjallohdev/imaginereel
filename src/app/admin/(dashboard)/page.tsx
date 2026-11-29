@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { CalendarDays, Plus } from "lucide-react";
+import { RecordDialog } from "@/components/studio/record-dialog";
 import { PageHeader } from "@/components/admin/page-header";
 import { Empty, SetupNotice, Tag } from "@/components/studio/bits";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMember } from "@/lib/admin/auth";
@@ -13,7 +14,7 @@ import { addDays, dayName, isoDay, onDay, parseDay, span } from "@/lib/studio/da
 import { reminders } from "@/lib/studio/gear";
 import { legalReminders, type Agreement } from "@/lib/studio/legal";
 import { money, unpaid } from "@/lib/studio/money";
-import type { Allocation, Booking, Crew, Deliverable, Equipment, FinanceEntry, Loan, Project, Room, Task } from "@/lib/studio/types";
+import type { Allocation, Booking, Client, Crew, Deliverable, Equipment, FinanceEntry, Loan, Project, Room, Task } from "@/lib/studio/types";
 
 /** One line in a list: what, a detail, and something on the right. */
 function Row({ href, title, detail, late, aside }: { href: string; title: string; detail: ReactNode; late?: boolean; aside?: ReactNode }) {
@@ -56,7 +57,7 @@ async function Today() {
   const upcoming = <T,>(table: string) =>
     readAll<T>(supabase, table, "starts_at", (q) => q.lt("starts_at", weekEnd.toISOString()).gt("ends_at", start.toISOString()));
 
-  const [bookings, allocations, rooms, crew, kit, projects, deliverables, tasks, finance, fresh, invoices, loans, paperwork, awaiting] = await Promise.all([
+  const [bookings, allocations, rooms, crew, kit, projects, deliverables, tasks, finance, fresh, invoices, loans, paperwork, awaiting, clients] = await Promise.all([
     upcoming<Booking>("bookings"),
     upcoming<Allocation>("allocations"),
     readAll<Room>(supabase, "rooms", "name"),
@@ -77,6 +78,8 @@ async function Today() {
     publishes
       ? supabase.from("portfolio_items").select("id", { count: "exact", head: true }).eq("status", "in_review")
       : { count: 0 },
+    // Only for the "New project" form.
+    can("projects") ? readAll<Client>(supabase, "clients", "name") : { rows: [] as Client[], failed: false },
   ]);
   if (bookings.failed || rooms.failed) return <SetupNotice />;
 
@@ -114,7 +117,8 @@ async function Today() {
   const stats = [
     { label: "Bookings today", value: todays.length, href: "/admin/calendar" },
     { label: "Overdue deliverables", value: due.filter((d) => d.due_date! < today).length, href: "/admin/projects", warn: true },
-    { label: "Tasks due this week", value: todo.length, href: "/admin/projects" },
+    { label: "Overdue tasks", value: todo.filter((t) => t.due_date! < today).length, href: "/admin/tasks?tab=overdue", warn: true },
+    { label: "Tasks due this week", value: todo.filter((t) => t.due_date! >= today).length, href: "/admin/tasks" },
     ...(seesLeads ? [{ label: "New enquiries", value: fresh.count ?? 0, href: "/admin/enquiries?status=new" }] : []),
   ];
 
@@ -125,16 +129,40 @@ async function Today() {
         title="Today"
         description={dayName(start)}
         actions={
-          can("bookings") ? (
-            <Link href={`/admin/calendar?day=${today}`} className={buttonVariants()}>
+          <>
+            {/* Each one is only offered to a role that can use it. */}
+            <RecordDialog
+              name="project"
+              options={{
+                client_id: clients.rows.map((c) => ({ value: c.id, label: c.name })),
+                manager_id: crew.rows.filter((c) => c.active).map((c) => ({ value: c.id, label: c.name })),
+              }}
+              trigger={<Button />}
+            >
               <Plus />
-              Book a room
-            </Link>
-          ) : null
+              New project
+            </RecordDialog>
+            <RecordDialog name="client" trigger={<Button variant="outline" />}>
+              <Plus />
+              New client
+            </RecordDialog>
+            {seesMoney ? (
+              <Link href="/admin/billing/new?kind=quote" className={buttonVariants({ variant: "outline" })}>
+                <Plus />
+                New quote
+              </Link>
+            ) : null}
+            {can("bookings") ? (
+              <Link href={`/admin/calendar?day=${today}`} className={buttonVariants({ variant: "outline" })}>
+                <Plus />
+                Book a room
+              </Link>
+            ) : null}
+          </>
         }
       />
       <div className="grid min-w-0 gap-6 p-4 md:p-6">
-        <div className={`grid grid-cols-2 gap-4 ${seesLeads ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
+        <div className={`grid grid-cols-2 gap-4 ${seesLeads ? "lg:grid-cols-3 xl:grid-cols-5" : "xl:grid-cols-4"}`}>
           {stats.map((s) => (
             <Link key={s.label} href={s.href}>
               <Card className="h-full hover:ring-2 hover:ring-(--gold)">

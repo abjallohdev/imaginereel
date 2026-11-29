@@ -1,12 +1,28 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/admin/cookies";
+import { SITE } from "@/lib/content";
+import { hostMove } from "@/lib/hosts";
 
 /**
- * Keeps the admin session fresh and stops admin pages being cached or framed. It is not the
+ * Sends each address to the right host (see lib/hosts.ts), keeps the admin session fresh and stops admin pages being cached or framed. It is not the
  * security check: every page, action and download calls requireAdmin() itself.
  */
 export async function proxy(request: NextRequest) {
+  const { pathname, search, protocol } = request.nextUrl;
+  const move = hostMove({
+    host: request.headers.get("host") ?? "",
+    path: pathname,
+    search,
+    protocol,
+    adminHost: process.env.ADMIN_HOST ?? "",
+    siteOrigin: SITE.origin,
+  });
+  // A temporary redirect, so browsers don't remember it if the setup changes.
+  if (move) return NextResponse.redirect(new URL(move.to, request.url), 307);
+  // The public home page is only here for the redirect above.
+  if (pathname === "/") return NextResponse.next();
+
   let response = NextResponse.next({ request });
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -32,4 +48,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/admin", "/admin/:path*"] };
+export const config = { matcher: ["/", "/view-site", "/admin", "/admin/:path*"] };

@@ -33,7 +33,13 @@ export type NavGroup = { label?: string; items: NavItem[] };
  * role itself, and the database checks it again.
  */
 export const NAV: NavGroup[] = [
-  { items: [{ label: "Today", href: "/admin", icon: Sun }] },
+  {
+    items: [
+      { label: "Today", href: "/admin", icon: Sun },
+      // Where new business arrives, so it sits at the top rather than under Website.
+      { label: "Enquiries", href: "/admin/enquiries", icon: Inbox, needs: "leads" },
+    ],
+  },
   {
     label: "Work",
     items: [
@@ -64,7 +70,6 @@ export const NAV: NavGroup[] = [
     label: "Website",
     items: [
       { label: "Overview", href: "/admin/website", icon: LayoutDashboard, needs: "leads" },
-      { label: "Enquiries", href: "/admin/enquiries", icon: Inbox, needs: "leads" },
       { label: "Services & pricing", href: "/admin/services", icon: Tags, needs: "website" },
       { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote, needs: "website" },
       { label: "Events", href: "/admin/events", icon: CalendarCog, needs: "website" },

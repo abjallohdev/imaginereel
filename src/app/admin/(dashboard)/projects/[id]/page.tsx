@@ -138,7 +138,20 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
                 <CardTitle>Brief</CardTitle>
               </CardHeader>
               <CardContent className="grid gap-4">
-                {project.description ? <p className="break-words whitespace-pre-wrap">{project.description}</p> : <p className="text-muted-foreground">No brief yet.</p>}
+                {project.description ? (
+                  <p className="break-words whitespace-pre-wrap">{project.description}</p>
+                ) : (
+                  <Empty
+                    action={
+                      <RecordDialog name="project" record={project} options={projectOptions} trigger={<Button size="sm" />}>
+                        <Pencil />
+                        Write the brief
+                      </RecordDialog>
+                    }
+                  >
+                    No brief yet. Say what the client wants and what success looks like.
+                  </Empty>
+                )}
                 {project.objectives ? (
                   <div>
                     <h3 className="text-xs font-medium text-muted-foreground">Objectives</h3>
@@ -164,7 +177,18 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
                 ) : null}
               </CardHeader>
               <CardContent className="divide-y">
-                {!ready ? notReady : members.rows.length === 0 ? <Empty>No one added yet.</Empty> : members.rows.map((m) => (
+                {!ready ? notReady : members.rows.length === 0 ? (
+                  <Empty
+                    action={
+                      <RecordDialog name="member" parent={parent} options={{ crew_id: crewOptions }} trigger={<Button size="sm" />}>
+                        <Plus />
+                        Add someone
+                      </RecordDialog>
+                    }
+                  >
+                    No one is on this project yet.
+                  </Empty>
+                ) : members.rows.map((m) => (
                   <div key={m.id} className="flex items-center gap-2 py-2.5">
                     <div className="min-w-0 flex-1">
                       <p className="font-medium break-words">{crewName.get(m.crew_id) ?? "—"}</p>
@@ -190,7 +214,18 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
             </CardAction>
           </CardHeader>
           <CardContent className="divide-y">
-            {deliverables.rows.length === 0 ? <Empty>Nothing listed yet.</Empty> : deliverables.rows.map((d) => {
+            {deliverables.rows.length === 0 ? (
+              <Empty
+                action={
+                  <RecordDialog name="deliverable" parent={parent} trigger={<Button size="sm" />}>
+                    <Plus />
+                    Add a deliverable
+                  </RecordDialog>
+                }
+              >
+                List what the client receives, so nothing is missed.
+              </Empty>
+            ) : deliverables.rows.map((d) => {
               const late = d.due_date && d.due_date < today && d.status !== "delivered" && d.status !== "approved";
               return (
                 <div key={d.id} className="flex flex-wrap items-center gap-2 py-3">
@@ -297,7 +332,20 @@ async function Detail({ params, searchParams }: { params: Params; searchParams: 
           </CardHeader>
           <CardContent className="divide-y">
             {bookings.rows.length + allocations.rows.length === 0 ? (
-              <Empty>Pick this project when you book a room or assign crew and kit.</Empty>
+              <Empty
+                action={
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Link href="/admin/calendar" className={buttonVariants({ size: "sm", variant: "outline" })}>
+                      Studio calendar
+                    </Link>
+                    <Link href="/admin/schedule" className={buttonVariants({ size: "sm", variant: "outline" })}>
+                      Crew schedule
+                    </Link>
+                  </div>
+                }
+              >
+                Pick this project when you book a room or assign crew and kit.
+              </Empty>
             ) : [
               ...bookings.rows.filter((b) => b.status !== "cancelled").map((b) => ({ id: b.id, who: names.get(b.room_id), what: "Room", starts: b.starts_at, ends: b.ends_at })),
               ...allocations.rows.map((a) => ({ id: a.id, who: names.get((a.crew_id ?? a.equipment_id)!), what: a.crew_id ? "Crew" : "Equipment", starts: a.starts_at, ends: a.ends_at })),

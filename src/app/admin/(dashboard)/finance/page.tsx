@@ -80,7 +80,16 @@ async function Finance({ searchParams }: { searchParams: Search }) {
         {used.length === 0 ? (
           <Card>
             <CardContent>
-              <Empty>No money recorded yet. Add a fee, payment, budget or expense.</Empty>
+              <Empty
+                action={
+                  <RecordDialog name="finance" preset={{ entry_date: isoDay(new Date()) }} options={options} trigger={<Button />}>
+                    <Plus />
+                    Add entry
+                  </RecordDialog>
+                }
+              >
+                No money recorded yet. Add a fee, payment, budget or expense.
+              </Empty>
             </CardContent>
           </Card>
         ) : null}

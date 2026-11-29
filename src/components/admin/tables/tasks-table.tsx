@@ -20,7 +20,7 @@ export type TaskListRow = {
 
 const column = columnsFor<TaskListRow>();
 
-export function TasksTable({ rows, crew, canDelete, empty }: { rows: TaskListRow[]; crew: Option[]; canDelete: boolean; empty: string }) {
+export function TasksTable({ rows, crew, canDelete, empty }: { rows: TaskListRow[]; crew: Option[]; canDelete: boolean; empty: React.ReactNode }) {
   const columns = column.columns([
     column.accessor((r) => r.task.title, {
       id: "title",

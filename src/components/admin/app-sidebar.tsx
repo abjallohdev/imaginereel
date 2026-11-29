@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronsUpDown, ExternalLink, KeyRound, LogOut } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { ChevronDown, ChevronsUpDown, ExternalLink, KeyRound, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -37,9 +38,45 @@ export async function signOutAndLeave() {
   window.location.replace("/admin/login");
 }
 
+/** Groups open until someone says otherwise; the rest open when the page you're on is in them. */
+const OPEN_AT_FIRST = ["Work", "Schedule"];
+
+// Which groups this person opened or closed, remembered in their browser.
+const MENU_KEY = "admin-menu";
+const watchers = new Set<() => void>();
+const subscribe = (onChange: () => void) => {
+  watchers.add(onChange);
+  return () => void watchers.delete(onChange);
+};
+let unsaved = "{}"; // For browsers that refuse storage.
+const readMenu = () => {
+  try {
+    return localStorage.getItem(MENU_KEY) ?? unsaved;
+  } catch {
+    return unsaved;
+  }
+};
+function writeMenu(next: Record<string, boolean>) {
+  unsaved = JSON.stringify(next);
+  try {
+    localStorage.setItem(MENU_KEY, unsaved);
+  } catch {}
+  watchers.forEach((notify) => notify());
+}
+function parseMenu(text: string): Record<string, boolean> {
+  try {
+    return JSON.parse(text) ?? {};
+  } catch {
+    return {};
+  }
+}
+
 export function AppSidebar({ email, newCount, role }: { email: string; newCount: number; role: Role }) {
   const current = findNav(usePathname())?.item.href;
-  const { setOpenMobile } = useSidebar();
+  const { setOpenMobile, state, isMobile } = useSidebar();
+  // Narrowed to icons there are no headings to click, so everything shows.
+  const iconsOnly = state === "collapsed" && !isMobile;
+  const chosen = parseMenu(useSyncExternalStore(subscribe, readMenu, () => "{}"));
   const close = () => setOpenMobile(false);
 
   return (
@@ -59,10 +96,24 @@ export function AppSidebar({ email, newCount, role }: { email: string; newCount:
       </SidebarHeader>
 
       <SidebarContent className="gap-0">
-        {navFor(role).map((group) => (
-          <SidebarGroup key={group.label ?? "top"} className="py-1.5">
-            {group.label ? <SidebarGroupLabel className="h-7">{group.label}</SidebarGroupLabel> : null}
-            <SidebarGroupContent>
+        {navFor(role).map((group) => {
+          const { label } = group;
+          const open =
+            !label ||
+            iconsOnly ||
+            (chosen[label] ?? (OPEN_AT_FIRST.includes(label) || group.items.some((i) => i.href === current)));
+          return (
+          <SidebarGroup key={label ?? "top"} className="py-1.5">
+            {label ? (
+              <SidebarGroupLabel
+                className="h-7 w-full cursor-pointer hover:text-sidebar-foreground group-data-[collapsible=icon]:pointer-events-none"
+                render={<button type="button" aria-expanded={open} tabIndex={iconsOnly ? -1 : undefined} onClick={() => writeMenu({ ...chosen, [label]: !open })} />}
+              >
+                {label}
+                <ChevronDown className={`ml-auto transition-transform ${open ? "" : "-rotate-90"}`} />
+              </SidebarGroupLabel>
+            ) : null}
+            <SidebarGroupContent hidden={!open}>
               <SidebarMenu>
                 {group.items.map((item) => (
                   <SidebarMenuItem key={item.href}>
@@ -84,14 +135,15 @@ export function AppSidebar({ email, newCount, role }: { email: string; newCount:
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
-        ))}
+          );
+        })}
 
         <SidebarGroup className="mt-auto">
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
                 {/* A plain anchor: the public site is a separate root layout. */}
-                <SidebarMenuButton tooltip="View website" render={<a href="/" target="_blank" rel="noopener" />}>
+                <SidebarMenuButton tooltip="View website" render={<a href="/view-site" target="_blank" rel="noopener" />}>
                   <ExternalLink />
                   <span>View website</span>
                 </SidebarMenuButton>
