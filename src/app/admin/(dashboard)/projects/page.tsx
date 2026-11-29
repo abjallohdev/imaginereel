@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import { LinkTabs } from "@/components/admin/link-tabs";
+import { PhoneList } from "@/components/admin/phone-list";
 import { PageHeader } from "@/components/admin/page-header";
 import { ProjectsTable } from "@/components/admin/tables/projects-table";
-import { SetupNotice } from "@/components/studio/bits";
+import { Empty, SetupNotice } from "@/components/studio/bits";
 import { Board } from "@/components/studio/board";
 import { ProjectCalendar, type Milestone } from "@/components/studio/project-calendar";
 import { RecordDialog } from "@/components/studio/record-dialog";
@@ -50,8 +51,25 @@ async function Projects({ searchParams }: { searchParams: Search }) {
   const sorted = [...projects.rows].sort((a, b) => (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999"));
 
   let body: React.ReactNode;
-  if (view === "board") {
+  if (projects.rows.length === 0) {
     body = (
+      <Card>
+        <CardContent>
+          <Empty
+            action={
+              <RecordDialog name="project" options={options} trigger={<Button />}>
+                <Plus />
+                New project
+              </RecordDialog>
+            }
+          >
+            No projects yet. Start one here, or turn an enquiry into a client and project.
+          </Empty>
+        </CardContent>
+      </Card>
+    );
+  } else if (view === "board") {
+    const board = (
       <Board
         cards={sorted.map((p) => ({
           id: p.id,
@@ -64,6 +82,15 @@ async function Projects({ searchParams }: { searchParams: Search }) {
           late: Boolean(p.due_date && p.due_date < today && open(p)),
         }))}
       />
+    );
+    // Nobody asked for a view: on a phone, hold the board back while the list is fetched.
+    body = params.view ? (
+      board
+    ) : (
+      <div className="min-w-0 max-md:invisible">
+        <PhoneList />
+        {board}
+      </div>
     );
   } else if (view === "calendar") {
     const live = projects.rows.filter((p) => p.stage !== "lost");
@@ -126,7 +153,7 @@ async function Projects({ searchParams }: { searchParams: Search }) {
           label="View"
           value={view}
           items={[
-            { value: "board", label: "Board", href: "/admin/projects" },
+            { value: "board", label: "Board", href: "/admin/projects?view=board" },
             { value: "list", label: "List", href: "/admin/projects?view=list" },
             { value: "calendar", label: "Calendar", href: "/admin/projects?view=calendar" },
           ]}

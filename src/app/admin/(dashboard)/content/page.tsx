@@ -21,7 +21,7 @@ async function Sections() {
         title="Pages & images"
         description="The words and pictures on your website, section by section."
         actions={
-          <a href="/" target="_blank" rel="noopener" className={buttonVariants({ variant: "outline" })}>
+          <a href="/view-site" target="_blank" rel="noopener" className={buttonVariants({ variant: "outline" })}>
             <ExternalLink />
             View website
           </a>

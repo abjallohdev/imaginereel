@@ -1,5 +1,8 @@
 "use client";
 
+import { Plus } from "lucide-react";
+import { RecordDialog } from "@/components/studio/record-dialog";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { columnsFor, DataTable } from "@/components/data-table/data-table";
 
@@ -55,7 +58,19 @@ export function ClientsTable({ rows, money }: { rows: ClientRow[]; money: boolea
       search="Search clients"
       pageSize={20}
       initialSorting={[{ id: "name", desc: false }]}
-      empty="No clients yet. Add one, or turn an enquiry into a client."
+      empty={
+        rows.length === 0 ? (
+          <span className="grid justify-items-center gap-3">
+            No clients yet. Add one, or turn an enquiry into a client.
+            <RecordDialog name="client" trigger={<Button size="sm" />}>
+              <Plus />
+              New client
+            </RecordDialog>
+          </span>
+        ) : (
+          "No clients match."
+        )
+      }
     />
   );
 }

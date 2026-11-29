@@ -46,7 +46,7 @@ async function Enquiries({ searchParams }: { searchParams: Search }) {
       <PageHeader
         crumbs={[{ label: "Website", href: "/admin/website" }, { label: title }]}
         title={title}
-        description={`${total} ${total === 1 ? "record" : "records"} match`}
+        description={`${total} ${total === 1 ? "record matches" : "records match"}`}
         actions={
           // A download, not a page: a plain anchor avoids prefetching it.
           <a href={`/admin/export?${query}`} className={buttonVariants({ variant: "outline" })}>

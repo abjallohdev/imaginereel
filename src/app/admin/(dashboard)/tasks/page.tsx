@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { LinkTabs } from "@/components/admin/link-tabs";
 import { PageHeader } from "@/components/admin/page-header";
@@ -78,7 +79,19 @@ async function Tasks({ searchParams }: { searchParams: Search }) {
               rows={rows}
               crew={crew.rows.filter((c) => c.active).map((c) => ({ value: c.id, label: c.name }))}
               canDelete={can("admin")}
-              empty={view.empty}
+              empty={
+                // Tasks are added from inside a project.
+                view.value === "open" && live.length === 0 ? (
+                  <>
+                    No tasks yet.{" "}
+                    <Link href="/admin/projects" className="font-medium underline underline-offset-4">
+                      Open a project to add one
+                    </Link>
+                  </>
+                ) : (
+                  view.empty
+                )
+              }
             />
           </CardContent>
         </Card>

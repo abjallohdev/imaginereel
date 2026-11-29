@@ -53,7 +53,8 @@ Locally in `.env.local`; online in Vercel → Project → Settings → Environme
 | `RESEND_API_KEY` | Optional |
 | `LEAD_NOTIFY_TO` | Who gets alerts; separate several with commas |
 | `LEAD_NOTIFY_FROM` | An address on your verified domain |
-| `NEXT_PUBLIC_SITE_ORIGIN` | The live address, used for the dashboard link in alerts |
+| `NEXT_PUBLIC_SITE_ORIGIN` | The live website address (`https://www.imaginereelstudios.com`) |
+| `ADMIN_HOST` | Optional. The dashboard's own subdomain (`admin.imaginereelstudios.com`) |
 
 Restart (or redeploy) after changing them.
 
@@ -66,6 +67,21 @@ Restart (or redeploy) after changing them.
 
 Push the repository to a **private** Git host (it contains the TYPOGRAPH PRO font files) and import
 it in Vercel. Vercel's free Hobby plan is for non-commercial use, so a studio needs Pro.
+
+### The dashboard on its own subdomain
+
+1. In Vercel → Project → Settings → Domains add `www.imaginereelstudios.com`,
+   `imaginereelstudios.com` (redirecting to `www`) and `admin.imaginereelstudios.com`.
+2. At Squarespace → the domain → DNS settings, delete the **Squarespace Defaults** preset and add
+   the records Vercel shows (an A record for `@`, CNAMEs for `www` and `admin`). Keep any MX and
+   TXT records used by email.
+3. For **Production only**, set `ADMIN_HOST=admin.imaginereelstudios.com` and
+   `NEXT_PUBLIC_SITE_ORIGIN=https://www.imaginereelstudios.com`, then redeploy.
+
+With `ADMIN_HOST` set, the subdomain's front page goes to the dashboard, `/admin` on the website
+goes to the subdomain, and **View website** returns to the website. Dashboard addresses keep
+`/admin` in them. Add the `admin` domain in Vercel **before** setting `ADMIN_HOST`, or `/admin`
+will send people to an address that doesn't answer yet. To undo it, remove the setting and redeploy.
 
 ## Managing events
 
@@ -80,13 +96,16 @@ it in Vercel. Vercel's free Hobby plan is for non-commercial use, so a studio ne
 
 ## Finding your way
 
-The sidebar is grouped by task: **Today**; **Work** (projects, clients, contracts); **Schedule**
-(studio calendar, crew, equipment); then **Money**, **Website** and **Settings** for the roles that use
-them. A project page has Overview, Workflow, Files, Schedule, Paperwork and Money tabs.
+**Today** and **Enquiries** sit at the top of the sidebar, followed by groups for each kind of job:
+**Work** (projects, tasks, clients, contracts, portfolio), **Schedule** (studio calendar, crew,
+equipment), then **Money**, **Website** and **Settings** for the roles that use them. Click a group's
+name to open or close it; your choice is remembered in that browser. On a phone, Projects opens as a
+list (the Board tab is still there). A project page has Overview, Workflow, Files, Schedule, Paperwork and Money tabs.
 
 ## Today
 
-The dashboard opens on **Today**: bookings, who and what is out, deliverables and tasks that are
+The dashboard opens on **Today**, with buttons to add a project, client, quote or room booking (each
+shown only to roles that can use it). It shows bookings, who and what is out, deliverables and tasks that are
 late or due within a week and, for admins, unpaid balances and new enquiries.
 
 ## Studio management

@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
 import { ServicesTable } from "@/components/admin/tables/showcase-tables";
@@ -30,9 +29,9 @@ async function Services() {
         description="What you offer. Only services marked to show appear on the website."
         actions={
           <>
-            <Link href="/#services" target="_blank" className={buttonVariants({ variant: "outline" })}>
+            <a href="/view-site#services" target="_blank" rel="noopener" className={buttonVariants({ variant: "outline" })}>
               View on site
-            </Link>
+            </a>
             <RecordDialog name="service" trigger={<Button />}>
               <Plus />
               New service
