@@ -1,65 +1,143 @@
 /* Work and Services: one screen each, running sideways. */
-.rail-chapter{display:flex;flex-direction:column;justify-content:center;min-height:100svh;padding:96px 0 28px;background:var(--ink);color:#fff;overflow:hidden}
-.rail-head{display:flex;align-items:flex-end;gap:36px;padding:0 6vw;margin-bottom:clamp(16px,3vh,34px)}
-.rail-head .section-number{flex:none;border-top:0;padding-top:0}
-.rail-title{flex:1;min-width:0}
-.rail-title .eyebrow{margin:0 0 10px;color:rgba(255,255,255,.7)}
-.rail-chapter h2{font:300 clamp(30px,4.2vw,64px)/1 var(--serif);margin:0;letter-spacing:-.01em}
+.rail-chapter{--gutter:6vw;display:flex;flex-direction:column;justify-content:flex-start;height:100svh;padding:110px 0 24px;overflow:hidden}
+.rail-dark{--fg:#fff;--muted:rgba(255,255,255,.66);--rule:rgba(255,255,255,.16);--accent:#f5be46;background:#101216;color:var(--fg)}
+.rail-light{--fg:var(--ink);--muted:#5f6068;--rule:rgba(21,23,29,.12);--accent:var(--clay);background:var(--paper);color:var(--fg)}
+
+.rail-head{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(8px,2.6vh,24px);padding:0 var(--gutter);margin-bottom:clamp(16px,2.8vh,30px)}
+.rail-head .section-number{border:0;padding:0;text-shadow:none}
+.rail-title{min-width:0}
+.rail-title .eyebrow{position:static;display:inline-block;margin:0 0 14px;padding:0 0 10px;border-bottom:1px solid var(--rule);color:var(--muted)}
+.rail-chapter h2{font:300 clamp(30px,4vw,60px)/1.02 var(--serif);margin:0;letter-spacing:-.015em}
 .rail-chapter h2 em{font-style:normal;font-weight:600}
-.rail-arrows{display:flex;gap:10px;flex:none}
-.rail-arrows button{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:none;color:#fff;font-size:18px;cursor:pointer}
-.rail-arrows button:disabled{opacity:.3;cursor:default}
-.rail{display:flex;align-items:stretch;gap:20px;list-style:none;margin:0;padding:4px 6vw 10px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
+/* Right-set: the numeral keeps its top-left place and the heading sits across from it. */
+.rail-right .rail-head{flex-direction:row;align-items:flex-start;justify-content:space-between;gap:24px}
+.rail-right .rail-title{text-align:right}
+
+.rail{display:flex;align-items:stretch;gap:20px;flex:0 1 540px;min-height:0;list-style:none;margin:0;padding:6px var(--gutter) 14px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
-.rail-card{flex:0 0 clamp(270px,28vw,380px);min-width:0;display:flex;flex-direction:column;align-items:flex-start;font-size:13.5px;line-height:1.6;color:rgba(255,255,255,.82);overflow-wrap:anywhere}
-.rail-card p{margin:0 0 10px}
-.rail-card h3{font:600 clamp(19px,1.7vw,24px)/1.2 var(--serif);color:#fff;margin:0 0 8px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.rail-card.service,.rail-card.quote{padding:clamp(18px,3vh,28px);border:1px solid rgba(255,255,255,.16)}
-.rail-card.service.featured{border-color:rgba(226,150,40,.8)}
-.rail-card.work{flex-basis:clamp(280px,34vw,520px)}
-.rail-card.work img{width:100%;height:clamp(150px,36vh,360px);object-fit:cover;margin-bottom:14px}
-.rail-kicker{font-size:10px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.62)}
-.rail-card .rail-price,.rail-dialog .rail-price{font:300 24px/1.2 var(--serif);color:#f5be46}
+.rail-card{position:relative;flex:0 0 clamp(280px,25vw,370px);min-width:0;min-height:0;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;overflow-wrap:anywhere;font-size:13.5px;line-height:1.6}
+.rail-card p{margin:0}
+.rail-card h3{margin:0;font:600 clamp(20px,1.8vw,26px)/1.18 var(--serif);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none}
+.rail-kicker,.rail-label{font-size:10px;font-weight:600;letter-spacing:.2em;text-transform:uppercase}
 .rail-clamp{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 .rail-clamp.two{-webkit-line-clamp:2}
 .rail-clamp.three{-webkit-line-clamp:3}
-.rail-addons{display:flex;flex-direction:column;font-size:12px}
-.rail-addons span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.rail-addons,.rail-addons span{align-self:stretch}
-.rail-note{font-size:12px;opacity:.7}
-.rail-card blockquote{margin:0 0 18px;font:300 clamp(18px,1.7vw,23px)/1.45 var(--serif);color:#fff}
+
+/* ---------- work: full-bleed posters ---------- */
+.rail-card.work{flex-basis:clamp(300px,36vw,560px);justify-content:flex-end;background:#1b1e24;color:#fff}
+.rail-card.work img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.rail-card.work::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,9,12,.28) 0%,rgba(8,9,12,0) 26%,rgba(8,9,12,.55) 62%,rgba(8,9,12,.92) 100%);pointer-events:none}
+@media(hover:hover){.rail-card.work:hover img{transform:scale(1.045)}}
+.rail-tag{position:absolute;z-index:1;top:18px;left:18px;padding:7px 12px;border-radius:999px;background:rgba(12,13,17,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.2);font:600 9.5px/1.2 var(--sans);letter-spacing:.18em;text-transform:uppercase}
+.rail-over{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;padding:clamp(18px,2.2vw,30px);color:rgba(255,255,255,.82)}
+.rail-over h3{color:#fff;font-size:clamp(23px,2.3vw,34px)}
+.rail-over .rail-kicker{color:#f5be46}
+.rail-over .rail-actions{margin-top:8px}
+
+/* ---------- quotes ---------- */
+.rail-card.quote{padding:clamp(22px,3.4vh,34px);gap:16px;background:var(--paper);color:var(--ink)}
+.rail-mark{display:block;height:34px;font:400 80px/1 Georgia,"Times New Roman",serif;color:var(--clay)}
+.rail-card blockquote{margin:0;font:300 clamp(19px,1.8vw,25px)/1.45 var(--serif)}
 .rail-clamp.quote-text{-webkit-line-clamp:7}
-.rail-by{display:flex;flex-direction:column;font-size:12px}
-.rail-by strong{color:#fff;font-weight:600}
-.rail-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:8px}
-.rail-actions a,.rail-actions button,.rail-enquire{display:inline-block;padding:12px 18px;border:1px solid rgba(255,255,255,.5);background:none;color:inherit;font:600 10px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;text-decoration:none;cursor:pointer}
-.rail-actions a:hover,.rail-actions button:hover{background:#fff;color:var(--ink)}
-.rail-chapter :focus-visible{outline:2px solid #f5be46;outline-offset:2px}
+.rail-by{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:16px;border-top:1px solid rgba(21,23,29,.14);font-size:12px}
+.rail-by p{display:flex;flex-direction:column;min-width:0}
+.rail-by strong{font-weight:600;font-size:13px}
+.rail-by p span{color:#5f6068}
+.rail-avatar{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;font:600 15px var(--serif)}
+.rail-card.quote .rail-actions button{border-color:rgba(21,23,29,.2)}
+
+/* ---------- services ---------- */
+.rail-card.service{container:service / size;--card-fg:var(--ink);--card-muted:#5f6068;--card-rule:rgba(21,23,29,.1);--card-accent:var(--clay);padding:clamp(20px,3vh,30px);background:#fff;color:var(--card-fg);border:1px solid var(--card-rule);box-shadow:0 1px 2px rgba(21,23,29,.04),0 8px 14px -10px rgba(21,23,29,.22);transition:transform .35s ease,box-shadow .35s ease}
+@media(hover:hover){.rail-card.service:hover{transform:translateY(-4px);box-shadow:0 1px 2px rgba(21,23,29,.05),0 14px 18px -12px rgba(21,23,29,.34)}}
+.rail-card.service.featured{--card-fg:#fff;--card-muted:rgba(255,255,255,.68);--card-rule:rgba(255,255,255,.14);--card-accent:#f5be46;background:var(--ink);border-color:var(--ink)}
+.rail-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:24px;margin-bottom:12px}
+.rail-top .rail-kicker{color:var(--card-accent);min-width:0}
+.rail-badge{flex:none;padding:5px 10px;border-radius:999px;background:var(--card-accent);color:var(--ink);font:600 9px/1.2 var(--sans);letter-spacing:.16em;text-transform:uppercase}
+.rail-body{flex:1;min-height:0;overflow:hidden;margin:10px 0 14px;color:var(--card-muted)}
+.rail-addons{list-style:none;margin:14px 0 0;padding:14px 0 0;border-top:1px solid var(--card-rule);color:var(--card-fg);font-size:12.5px}
+.rail-addons li{position:relative;padding-left:20px;line-height:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail-addons li::before{content:"+";position:absolute;left:0;color:var(--card-accent);font-weight:600}
+.rail-pricing{flex:none;padding-top:14px;border-top:1px solid var(--card-rule)}
+.rail-label,.rail-note{display:block;color:var(--card-muted)}
+.rail-card .rail-price{margin:2px 0 0;font:600 clamp(24px,2.1vw,31px)/1.25 var(--sans);letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.rail-price small{font-size:13px;font-weight:400;letter-spacing:0;color:var(--card-muted)}
+.rail-note{font-size:12px;min-height:19px}
+.service .rail-actions{flex:none;flex-wrap:nowrap;margin-top:14px}
+.service .rail-actions a{flex:1}
+.service .rail-actions button{border-color:var(--card-rule)}
+.service .rail-actions a.solid{background:var(--ink);border-color:var(--ink);color:#fff}
+.service.featured .rail-actions a.solid{background:#f5be46;border-color:#f5be46;color:var(--ink)}
+
+/* ---------- buttons ---------- */
+.rail-actions{display:flex;flex-wrap:wrap;gap:8px}
+.rail-actions a,.rail-actions button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid rgba(255,255,255,.34);background:none;color:inherit;font:600 10px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:background .25s,color .25s,border-color .25s,opacity .25s}
+.rail-over .rail-actions a.solid{background:#fff;border-color:#fff;color:var(--ink)}
+.rail-actions a:hover,.rail-actions button:hover{opacity:.78}
+
+/* ---------- progress and arrows ---------- */
+.rail-foot{display:flex;align-items:center;gap:28px;padding:0 var(--gutter);margin-top:clamp(6px,1.6vh,18px)}
+.rail-progress{position:relative;flex:1;height:2px;background:var(--rule)}
+.rail-progress span{position:absolute;top:0;bottom:0;background:var(--fg)}
+.rail-arrows{display:flex;gap:8px;flex:none}
+.rail-arrows button{width:46px;height:46px;border-radius:50%;border:1px solid var(--rule);background:none;color:var(--fg);font-size:17px;cursor:pointer;transition:background .25s,color .25s}
+.rail-arrows button:not(:disabled):hover{background:var(--fg);color:var(--paper)}
+.rail-dark .rail-arrows button:not(:disabled):hover{color:var(--ink)}
+.rail-arrows button:disabled{opacity:.35;cursor:default}
+.rail-chapter :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rail-card.quote :focus-visible,.rail-card.service:not(.featured) :focus-visible{outline-color:var(--clay)}
+
+/* ---------- the "more" dialog ---------- */
 .rail-dialog{max-height:85svh;overflow-y:auto;overflow-wrap:anywhere;white-space:pre-line}
+.rail-dialog img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
 .rail-dialog ul{margin:0;padding-left:18px;white-space:normal}
-.rail-enquire{justify-self:start;border-color:currentColor}
+.rail-dialog-price{font:600 22px/1.2 var(--sans);letter-spacing:-.02em}
+.rail-enquire{justify-self:start;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--foreground,#15171d);color:var(--background,#fff);font:600 10px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
 
 @media(max-width:800px){
-  .rail-chapter{padding:112px 0 20px;touch-action:none}
-  .rail-head{padding:0 22px;gap:14px;flex-wrap:wrap}
-  .rail-head .section-number{width:100%}
+  .rail-chapter{--gutter:26px;padding:118px 0 16px;touch-action:none}
+  .rail-head,.rail-right .rail-head{flex-direction:column;align-items:stretch;gap:8px;margin-bottom:14px}
+  .rail-head .section-number{align-self:flex-start}
+  .rail-head .sn-num{font-size:48px}
   .rail-title .eyebrow{display:none}
-  .rail-chapter h2{font-size:9vw}
+  /* Right-set headings stack on a phone, or one long line looks merely indented. */
+  .rail-right h2 em{display:block}
+  .rail-chapter h2{font-size:min(9vw,44px)}
+  .rail{flex:1 1 0;gap:14px}
+  .rail-card,.rail-card.work{flex-basis:82vw}
   .rail-arrows button{width:40px;height:40px}
-  .rail{padding:4px 22px 10px;gap:14px}
-  .rail-card,.rail-card.work{flex-basis:80vw}
-  .rail-card.work img{height:30svh}
+  .rail-foot{gap:18px;margin-top:2px}
+  .rail-over .rail-actions a,.rail-over .rail-actions button{padding:0 15px;gap:8px;letter-spacing:.12em}
+}
+/* Short screens: tighter spacing. */
+@media(max-height:760px){
+  .rail-chapter{padding-top:82px;padding-bottom:12px}
+  .rail-head{gap:6px;margin-bottom:12px}
+  .rail-head .sn-num{font-size:44px}
+  .rail-title .eyebrow{margin-bottom:8px;padding-bottom:6px}
+  .rail-card.service{padding:18px}
+  .rail-top{margin-bottom:6px}
+  .rail-body{margin:6px 0 8px}
+  .rail-addons{margin-top:8px;padding-top:6px}
+  .rail-addons li{line-height:1.8}
+  .rail-pricing{padding-top:8px}
+  .service .rail-actions{margin-top:8px}
+  .rail-foot{margin-top:2px}
+}
+/* A card too small for the add-ons leaves them to "Details". */
+@container service (max-height:360px){
+  .rail-addons,.rail-note{display:none}
 }
 @media(max-width:800px) and (max-height:760px){
   .rail-chapter{padding-top:106px}
-  .rail-head .section-number,.rail-card .rail-note{display:none}
-  .rail-head{margin-bottom:12px}
-  .rail-card.work img{height:24svh}
+  .rail-head,.rail-right .rail-head{gap:4px;margin-bottom:10px}
+  .rail-head .sn-num{font-size:34px}
+  .rail-chapter h2{font-size:8vw}
   .rail-clamp.three{-webkit-line-clamp:2}
-  .rail-clamp.quote-text{-webkit-line-clamp:6}
+  .rail-clamp.quote-text{-webkit-line-clamp:5}
+  .rail-card.quote{padding:18px;gap:10px}
+  .rail-card blockquote{font-size:18px}
+  .rail-mark{display:none}
 }
-@media(min-width:801px) and (max-height:700px){
-  .rail-chapter{padding-top:84px;padding-bottom:12px}
-  .rail-card .rail-note{display:none}
-  .rail-card.work img{height:30vh}
+@media(prefers-reduced-motion:reduce){
+  .rail-card.work img,.rail-card.service{transition:none}
 }

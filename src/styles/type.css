@@ -75,9 +75,6 @@ body {
   line-height: 1.14;
   padding-top: 0.04em;
 }
-#work h2 em {
-  white-space: nowrap;
-}
 /* Short phones: keep the contact heading clear of the two-row header. */
 @media (max-width: 800px) and (max-height: 760px) {
   .contact-inner h2 {

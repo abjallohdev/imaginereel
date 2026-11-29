@@ -25,6 +25,9 @@ const CHAPTERS = [
   ["process", "The process"],
 ] as const satisfies readonly (readonly [SectionKey, string])[];
 
+// The frames take turns, so a run of them doesn't read as one long left column.
+const ALIGN: Partial<Record<SectionKey, "center" | "right">> = { sound: "center", stills: "right", process: "center" };
+
 const eventJsonLd = (event: SiteEvent) => ({
   "@context": "https://schema.org",
   "@type": "Event",
@@ -59,7 +62,7 @@ export default async function Home() {
         eyebrow={c.eyebrow}
         heading={[c.line1, c.line2]}
         lede={c.lede}
-        centered={key === "process"}
+        align={ALIGN[key]}
         figs={key === "process" ? toLines(c.steps).map((label, n) => ({ value: String(n + 1), label })) : undefined}
       />
     );

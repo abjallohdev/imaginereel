@@ -6,7 +6,8 @@ export type Fig = { value: string; label: string };
 type Props = {
   id?: string;
   plate?: { num: string; title: string };
-  centered?: boolean;
+  /** Where the copy sits. Left unless said otherwise. */
+  align?: "center" | "right";
   image: { src: string; alt: string; mobilePos?: string };
   eyebrow?: string;
   /** Heading split on the <br/>: [first line, emphasised second line]. */
@@ -42,7 +43,7 @@ function Figs({ figs, eyebrow }: { figs: Fig[]; eyebrow?: string }) {
 export function CineSection({
   id,
   plate,
-  centered,
+  align,
   image,
   eyebrow,
   heading,
@@ -54,7 +55,7 @@ export function CineSection({
 }: Props) {
   return (
     <section
-      className={`cine${centered ? " centered" : ""} chapter reveal`}
+      className={`cine${align === "center" ? " centered" : align === "right" ? " right" : ""} chapter reveal`}
       id={id}
     >
       {plate ? <SectionNumber num={plate.num} title={plate.title} /> : null}

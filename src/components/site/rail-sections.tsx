@@ -3,12 +3,24 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { requestService } from "@/lib/enquiry-intent";
+import { money } from "@/lib/studio/money";
 import { priceLabel, type PublicTestimonial, type PublicWork, type Service } from "@/lib/showcase";
 import { section, toLines, type SectionValues } from "@/lib/site-content";
 import { SERVICES } from "@/lib/studio/pipeline";
 import { SectionNumber } from "./parts";
 
 const category = (value: string) => SERVICES.find((s) => s.value === value)?.label ?? value;
+
+/** The price split up, so the figure can be set large with its terms small around it. */
+function priceParts({ pricing_model, base_price, currency }: Service) {
+  if (pricing_model === "quote" || base_price === null) return { label: "Pricing", amount: "On request", unit: "" };
+  const amount = money(Number(base_price), currency);
+  if (pricing_model === "starting_from") return { label: "Starting from", amount, unit: "" };
+  if (pricing_model === "hourly") return { label: "Rate", amount, unit: "/ hour" };
+  if (pricing_model === "daily") return { label: "Rate", amount, unit: "/ day" };
+  if (pricing_model === "package") return { label: "Package", amount, unit: "" };
+  return { label: "Fixed price", amount, unit: "" };
+}
 
 /**
  * A chapter that fits one screen and runs sideways. The motion engine finds `data-rail` and
@@ -17,6 +29,8 @@ const category = (value: string) => SERVICES.find((s) => s.value === value)?.lab
  */
 function RailSection({
   id,
+  tone,
+  align = "left",
   num,
   plate,
   eyebrow,
@@ -24,6 +38,9 @@ function RailSection({
   children,
 }: {
   id: string;
+  tone: "dark" | "light";
+  /** Side the heading sits on, in step with the photo sections around it. */
+  align?: "left" | "right";
   num: string;
   plate: string;
   eyebrow: string;
@@ -32,12 +49,17 @@ function RailSection({
 }) {
   const rail = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
+  // Where the visible stretch sits within the whole rail, for the progress line.
+  const [view, setView] = useState({ from: 0, size: 1 });
 
   useEffect(() => {
     const el = rail.current;
     if (!el) return;
-    const measure = () =>
+    const measure = () => {
       setEdges({ start: el.scrollLeft <= 2, end: el.scrollLeft >= el.scrollWidth - el.clientWidth - 2 });
+      const width = el.scrollWidth || 1;
+      setView({ from: el.scrollLeft / width, size: Math.min(1, el.clientWidth / width) });
+    };
     measure();
     el.addEventListener("scroll", measure, { passive: true });
     const resize = new ResizeObserver(measure);
@@ -55,7 +77,7 @@ function RailSection({
   };
 
   return (
-    <section className="rail-chapter chapter chapter-ink" id={id}>
+    <section className={`rail-chapter chapter ${tone === "dark" ? "chapter-ink rail-dark" : "rail-light"}${align === "right" ? " rail-right" : ""}`} id={id} data-light={tone === "light" ? "" : undefined}>
       <div className="rail-head">
         <SectionNumber num={num} title={plate} />
         <div className="rail-title">
@@ -64,7 +86,15 @@ function RailSection({
             {heading[0]} <em>{heading[1]}</em>
           </h2>
         </div>
-        {edges.start && edges.end ? null : (
+      </div>
+      <ul className="rail" data-rail ref={rail} aria-label={plate}>
+        {children}
+      </ul>
+      {edges.start && edges.end ? null : (
+        <div className="rail-foot">
+          <span className="rail-progress" aria-hidden="true">
+            <span style={{ left: `${view.from * 100}%`, width: `${view.size * 100}%` }} />
+          </span>
           <div className="rail-arrows">
             <button type="button" aria-label={`Previous: ${plate}`} disabled={edges.start} onClick={() => move(-1)}>
               ←
@@ -73,11 +103,8 @@ function RailSection({
               →
             </button>
           </div>
-        )}
-      </div>
-      <ul className="rail" data-rail ref={rail} aria-label={plate}>
-        {children}
-      </ul>
+        </div>
+      )}
     </section>
   );
 }
@@ -116,6 +143,7 @@ export function WorkSection({
     <>
       <RailSection
         id="work"
+        tone="dark"
         num={num}
         plate="Our work"
         eyebrow={content.eyebrow}
@@ -127,33 +155,44 @@ export function WorkSection({
               // eslint-disable-next-line @next/next/no-img-element -- uploaded from the dashboard
               <img src={p.image_url} alt="" loading="lazy" draggable={false} />
             ) : null}
-            <p className="rail-kicker">
-              {category(p.category)}
-              {p.client_credit ? ` · ${p.client_credit}` : ""}
-            </p>
-            <h3>{p.title}</h3>
-            {p.summary ? <p className="rail-clamp two">{p.summary}</p> : null}
-            <div className="rail-actions">
-              {p.video_url ? (
-                <a href={p.video_url} target="_blank" rel="noopener noreferrer">
-                  Watch or listen<span className="sr-only">: {p.title} (opens in a new tab)</span>
-                </a>
-              ) : null}
-              {p.summary && p.summary.length > 90 ? (
-                <button type="button" onClick={() => setPiece(p)}>
-                  Read more<span className="sr-only"> about {p.title}</span>
-                </button>
+            <span className="rail-tag">{category(p.category)}</span>
+            <div className="rail-over">
+              {p.client_credit ? <p className="rail-kicker">{p.client_credit}</p> : null}
+              <h3>{p.title}</h3>
+              {p.summary ? <p className="rail-clamp two">{p.summary}</p> : null}
+              {p.video_url || (p.summary && p.summary.length > 90) ? (
+                <div className="rail-actions">
+                  {p.video_url ? (
+                    <a className="solid" href={p.video_url} target="_blank" rel="noopener noreferrer">
+                      <span aria-hidden="true">▶</span> Watch or listen
+                      <span className="sr-only">: {p.title} (opens in a new tab)</span>
+                    </a>
+                  ) : null}
+                  {p.summary && p.summary.length > 90 ? (
+                    <button type="button" onClick={() => setPiece(p)}>
+                      Read more<span className="sr-only"> about {p.title}</span>
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           </li>
         ))}
         {testimonials.map((t) => (
           <li key={t.id} className="rail-card quote">
+            <span className="rail-mark" aria-hidden="true">
+              “
+            </span>
             <blockquote className="rail-clamp quote-text">{t.quote}</blockquote>
-            <p className="rail-by">
-              <strong>{t.author}</strong>
-              {t.role ? <span>{t.role}</span> : null}
-            </p>
+            <div className="rail-by">
+              <span className="rail-avatar" aria-hidden="true">
+                {t.author.trim().charAt(0).toUpperCase()}
+              </span>
+              <p>
+                <strong>{t.author}</strong>
+                {t.role ? <span>{t.role}</span> : null}
+              </p>
+            </div>
             {t.quote.length > 200 ? (
               <div className="rail-actions">
                 <button type="button" onClick={() => setQuote(t)}>
@@ -165,6 +204,10 @@ export function WorkSection({
         ))}
       </RailSection>
       <More title={piece?.title ?? ""} open={Boolean(piece)} onClose={() => setPiece(undefined)}>
+        {piece?.image_url ? (
+          // eslint-disable-next-line @next/next/no-img-element -- uploaded from the dashboard
+          <img src={piece.image_url} alt="" />
+        ) : null}
         <p>{piece?.summary}</p>
       </More>
       <More title={quote?.author ?? ""} open={Boolean(quote)} onClose={() => setQuote(undefined)}>
@@ -186,31 +229,52 @@ export function ServicesSection({ num, content, services }: { num: string; conte
 
   return (
     <>
-      <RailSection id="services" num={num} plate="Services" eyebrow={content.eyebrow} heading={[content.line1, content.line2]}>
+      <RailSection
+        id="services"
+        tone="light"
+        align="right"
+        num={num}
+        plate="Services"
+        eyebrow={content.eyebrow}
+        heading={[content.line1, content.line2]}
+      >
         {services.map((s) => {
           const addons = s.addons ? toLines(s.addons) : [];
-          const long = (s.description?.length ?? 0) > 110 || addons.length > 2;
+          const price = priceParts(s);
+          const more = (s.description?.length ?? 0) > 110 || addons.length > 0;
           return (
             <li key={s.id} className={s.featured ? "rail-card service featured" : "rail-card service"}>
-              <p className="rail-kicker">{category(s.category)}</p>
+              <div className="rail-top">
+                <p className="rail-kicker">{category(s.category)}</p>
+                {s.featured ? <span className="rail-badge">Featured</span> : null}
+              </div>
               <h3>{s.name}</h3>
-              <p className="rail-price">{priceLabel(s)}</p>
-              {s.description ? <p className="rail-clamp three">{s.description}</p> : null}
-              {addons.length ? (
-                <p className="rail-addons">
-                  {addons.slice(0, 2).map((line) => (
-                    <span key={line}>+ {line}</span>
-                  ))}
-                  {addons.length > 2 ? <span>and {addons.length - 2} more</span> : null}
+              <div className="rail-body">
+                {s.description ? <p className="rail-clamp three">{s.description}</p> : null}
+                {addons.length ? (
+                  <ul className="rail-addons" aria-label="Add-ons">
+                    {addons.slice(0, addons.length > 3 ? 2 : 3).map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                    {addons.length > 3 ? <li>{addons.length - 2} more</li> : null}
+                  </ul>
+                ) : null}
+              </div>
+              <div className="rail-pricing">
+                <span className="rail-label">{price.label}</span>
+                <p className="rail-price">
+                  {price.amount}
+                  {price.unit ? <small> {price.unit}</small> : null}
                 </p>
-              ) : null}
-              {s.delivery_time ? <p className="rail-note">Typical delivery: {s.delivery_time}</p> : null}
+                {s.delivery_time ? <span className="rail-note">Delivery in {s.delivery_time}</span> : null}
+              </div>
               <div className="rail-actions">
                 {/* A real anchor, so the motion engine's chapter glide picks it up. */}
-                <a href="#contact" onClick={() => requestService(s.name)}>
+                <a className="solid" href="#contact" onClick={() => requestService(s.name)}>
                   Enquire<span className="sr-only"> about {s.name}</span>
+                  <span aria-hidden="true">→</span>
                 </a>
-                {long ? (
+                {more ? (
                   <button type="button" onClick={() => setChosen(s)}>
                     Details<span className="sr-only"> of {s.name}</span>
                   </button>
@@ -223,7 +287,7 @@ export function ServicesSection({ num, content, services }: { num: string; conte
       <More title={chosen?.name ?? ""} open={Boolean(chosen)} onClose={() => setChosen(undefined)}>
         {chosen ? (
           <>
-            <p className="rail-price">{priceLabel(chosen)}</p>
+            <p className="rail-dialog-price">{priceLabel(chosen)}</p>
             {chosen.description ? <p>{chosen.description}</p> : null}
             {chosen.addons ? (
               <ul>

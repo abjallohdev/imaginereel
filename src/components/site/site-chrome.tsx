@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { NAV_LINKS, SITE } from "@/lib/content";
 import { CalendarIcon, MButton, MLink } from "./mbtn";
@@ -46,6 +46,28 @@ export function SiteChrome({
   const [open, setOpen] = useState(false);
   const { open: openCalendly } = useCalendly();
   const close = () => setOpen(false);
+
+  // The bar is dark by default and turns light while a light section is under it. A class
+  // toggle, not state: the scroll engine adds its own classes to the same element.
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>("[data-header]");
+    if (!header) return;
+    const update = () => {
+      const line = header.offsetHeight / 2;
+      const light = [...document.querySelectorAll("[data-light]")].some((el) => {
+        const box = el.getBoundingClientRect();
+        return box.top <= line && box.bottom > line;
+      });
+      header.classList.toggle("on-light", light);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
 
   return (
     <>
