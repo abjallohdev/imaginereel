@@ -40,8 +40,15 @@ async function Sections() {
             return (
               <Link key={key} href={`/admin/content/${key}`} className="group">
                 <Card className="h-full gap-3 pt-0 group-hover:ring-2 group-hover:ring-(--gold)">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={values.image} alt="" className="aspect-video w-full object-cover" />
+                  {values.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={values.image} alt="" className="aspect-video w-full object-cover" />
+                  ) : (
+                    // A section with words only: show the words.
+                    <span className="flex aspect-video w-full items-center justify-center bg-muted px-4 text-center text-lg font-semibold">
+                      {values.line1} {values.line2}
+                    </span>
+                  )}
                   <CardHeader>
                     <CardTitle>{def.label}</CardTitle>
                     <CardDescription>{def.hint}</CardDescription>

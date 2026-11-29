@@ -20,9 +20,7 @@ export function EventPopup({ event }: { event: SiteEvent }) {
 
   useEffect(() => {
     const active = event.popupEnabled && event.flyerUrl && Date.now() < Date.parse(popupEndsAt(event));
-    // Someone who pressed "Enquire" on a service came for the form: don't cover it.
-    const enquiring = new URLSearchParams(window.location.search).has("service");
-    if (shown || enquiring || !active) return;
+    if (shown || !active) return;
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     // Wait for the preloader curtain to lift.

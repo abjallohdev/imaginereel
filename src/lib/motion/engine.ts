@@ -394,6 +394,7 @@ export function createEngine(): () => void {
       el.closest(".intro-figures") ||
       el.closest("dl") ||
       el.closest("#content") ||
+      el.closest("[data-rail]") ||
       el.closest(".precinct-note");
     const body = (sel: string) => toArray(sel, chapter).filter((el) => !owned(el));
 
@@ -453,6 +454,12 @@ export function createEngine(): () => void {
     if (lists.length) {
       moves.push({ els: lists, from: { y: 60, opacity: 0 }, dur: 2.3, ease: "power2.out", at: 1.9, stagger: 0.18 });
       moves.push({ els: lists, from: { filter: "blur(7px)" }, dur: 2.7, ease: "power1.out", at: 1.9, stagger: 0.18 });
+    }
+
+    // A sideways rail rises as one block.
+    const rails = toArray("[data-rail]", chapter);
+    if (rails.length) {
+      moves.push({ els: rails, from: { y: 60, opacity: 0 }, dur: 2.4, ease: "power2.out", at: 1.6 });
     }
 
     // Location line resolves in place.
@@ -637,18 +644,52 @@ export function createEngine(): () => void {
         current = nearest(y());
         glideTo(current + d);
       }
+      /** The sideways rail of the chapter being rested on, if it has one. */
+      const restingRail = () => {
+        const at = nearest(y());
+        return chapters.find((ch) => ch._stop === at)?.querySelector<HTMLElement>("[data-rail]") ?? null;
+      };
+      const railCanMove = (rail: HTMLElement, d: number) =>
+        d > 0 ? rail.scrollLeft < rail.scrollWidth - rail.clientWidth - 2 : rail.scrollLeft > 2;
+      // A trackpad flick keeps sending events after the rail stops: they mustn't change chapter.
+      let railUntil = 0;
       const onWheel = (e: Event) => {
         const we = e as WheelEvent;
         e.preventDefault();
         if (locked || modalOpen()) return;
-        step(we.deltaY > 0 ? 1 : -1);
+        const sideways = Math.abs(we.deltaX) > Math.abs(we.deltaY);
+        const delta = (sideways ? we.deltaX : we.deltaY) * (we.deltaMode === 1 ? 40 : 1);
+        if (!delta) return;
+        const rail = restingRail();
+        const now = performance.now();
+        if (rail && railCanMove(rail, delta)) {
+          rail.scrollLeft += delta;
+          railUntil = now + 350;
+          return;
+        }
+        // A sideways swipe never changes chapter.
+        if (sideways) return;
+        if (rail && now < railUntil) {
+          railUntil = now + 200;
+          return;
+        }
+        step(delta > 0 ? 1 : -1);
       };
       const onKey = (e: Event) => {
         const ke = e as KeyboardEvent;
         if (ke.metaKey || ke.ctrlKey || ke.altKey || modalOpen()) return;
         const t = ke.target as HTMLElement | null;
         if (t && (t.matches?.("input,textarea,select,[role=combobox],[role=listbox],[role=option],[role=dialog] *") || t.isContentEditable)) return;
-        if (ke.key === "ArrowDown" || ke.key === "PageDown" || ke.key === " ") {
+        if (ke.key === "ArrowRight" || ke.key === "ArrowLeft") {
+          const rail = restingRail();
+          if (!rail || locked) return;
+          ke.preventDefault();
+          const card = rail.firstElementChild as HTMLElement | null;
+          rail.scrollBy({ left: (ke.key === "ArrowRight" ? 1 : -1) * ((card?.offsetWidth ?? 300) + 20), behavior: "smooth" });
+        } else if (ke.key === " " && t?.matches?.("button,a")) {
+          // Space presses the focused control.
+          return;
+        } else if (ke.key === "ArrowDown" || ke.key === "PageDown" || ke.key === " ") {
           ke.preventDefault();
           step(1);
         } else if (ke.key === "ArrowUp" || ke.key === "PageUp") {
@@ -766,17 +807,41 @@ export function createEngine(): () => void {
       const links = linkTargets();
       links.forEach((a) => a.addEventListener("click", onLinkClick));
 
+      // A finger on a rail goes one way or the other, decided by how the swipe starts.
+      let rail: HTMLElement | null = null;
+      let axis: "x" | "y" | null = null;
+      const decide = (self: { x?: number; y?: number; startX?: number; startY?: number }) => {
+        if (!rail || axis) return;
+        const dx = Math.abs((self.x ?? 0) - (self.startX ?? 0));
+        const dy = Math.abs((self.y ?? 0) - (self.startY ?? 0));
+        if (dx + dy > 8) axis = dx > dy ? "x" : "y";
+      };
+
       const obs = ScrollTrigger.observe({
         target: document.documentElement,
         type: "touch",
         preventDefault: true,
         tolerance: 4,
-        onPress: () => tween?.kill(),
+        onPress: (self) => {
+          tween?.kill();
+          rail = (self.event?.target as Element | null)?.closest?.<HTMLElement>("[data-rail]") ?? null;
+          axis = null;
+        },
+        onChangeX: (self) => {
+          decide(self);
+          if (axis === "x" && rail && !modalOpen()) rail.scrollLeft -= self.deltaX;
+        },
         onChangeY: (self) => {
-          if (!modalOpen()) setY(y() - self.deltaY);
+          decide(self);
+          if ((rail && axis !== "y") || modalOpen()) return;
+          setY(y() - self.deltaY);
         },
         onRelease: (self) => {
           if (modalOpen()) return;
+          if (rail && axis === "x") {
+            rail.scrollBy({ left: -self.velocityX * 0.2, behavior: "smooth" });
+            return;
+          }
           const v = -self.velocityY;
           const coast = TOUCH.coast;
           const throwV = TOUCH.throwVelocity;
