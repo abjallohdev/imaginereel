@@ -10,13 +10,17 @@ import { EventPopup } from "@/components/site/event-popup";
 import { EventSection } from "@/components/site/event-section";
 import { HireSection } from "@/components/site/hire-section";
 import { ServicesSection, WorkSection } from "@/components/site/rail-sections";
+import { SoundBackdrop, SoundButton, SoundProvider } from "@/components/site/sound-visualizer";
+import { Bokeh } from "@/components/site/bokeh";
+import { FilmLight } from "@/components/site/film-light";
+import { ShutterBackdrop, ShutterButton } from "@/components/site/shutter";
 import { ContactSection } from "@/components/forms/contact-section";
 import { SITE } from "@/lib/content";
 import { getSiteContent } from "@/lib/current-content";
 import { getCurrentEvent } from "@/lib/current-event";
 import { getShowcase } from "@/lib/current-showcase";
 import { eventTitle, type SiteEvent } from "@/lib/events";
-import { toLines, type SectionKey } from "@/lib/site-content";
+import { SECTIONS, toLines, type SectionKey } from "@/lib/site-content";
 
 const CHAPTERS = [
   ["film", "Film & video"],
@@ -53,7 +57,9 @@ export default async function Home() {
   const num = () => String(++count).padStart(2, "0");
   const cine = ([key, title]: (typeof CHAPTERS)[number]) => {
     const c = content[key];
-    return (
+    // A photo uploaded in the dashboard is shown instead of a drawn background.
+    const drawn = c.image === SECTIONS[key].fields.find((f) => f.name === "image")?.default;
+    const section = (
       <CineSection
         key={key}
         id={key}
@@ -64,8 +70,22 @@ export default async function Home() {
         lede={c.lede}
         align={ALIGN[key]}
         figs={key === "process" ? toLines(c.steps).map((label, n) => ({ value: String(n + 1), label })) : undefined}
-      />
+        backdrop={
+          key === "film" ? (
+            <FilmLight />
+          ) : key === "stills" ? (
+            <ShutterBackdrop />
+          ) : key === "sound" && drawn ? (
+            <SoundBackdrop />
+          ) : key === "process" && drawn ? (
+            <Bokeh />
+          ) : undefined
+        }
+      >
+        {key === "sound" ? <SoundButton /> : key === "stills" ? <ShutterButton /> : null}
+      </CineSection>
     );
+    return key === "sound" ? <SoundProvider key={key}>{section}</SoundProvider> : section;
   };
   const [film, sound, stills, process_] = CHAPTERS;
 

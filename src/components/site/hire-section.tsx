@@ -1,9 +1,10 @@
 "use client";
 
 import { HIRE_TYPE } from "@/lib/content";
-import { imageSet, toLines, type SectionValues } from "@/lib/site-content";
+import { imageSet, SECTIONS, toLines, type SectionValues } from "@/lib/site-content";
 import { requestEnquiryType } from "@/lib/enquiry-intent";
 import { Eyebrow, SectionNumber } from "./parts";
+import { StageLights } from "./stage-lights";
 
 /** Renting the space to other companies and professionals. */
 export function HireSection({ num, content }: { num: string; content: SectionValues }) {
@@ -21,6 +22,8 @@ export function HireSection({ num, content }: { num: string; content: SectionVal
         sizes="(max-width:800px) 100vw, 4000px"
         alt={content.alt}
       />
+      {/* A photo uploaded in the dashboard is shown instead of the drawn lights. */}
+      {content.image === SECTIONS.hire.fields.find((f) => f.name === "image")?.default ? <StageLights /> : null}
       <div className="place-shade" />
       <SectionNumber num={num} title="Space hire" />
       <div className="place-grid">

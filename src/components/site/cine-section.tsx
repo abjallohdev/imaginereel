@@ -18,6 +18,8 @@ type Props = {
   figsEyebrow?: string;
   /** Stat block sits beside `.inner` (proposition) rather than inside it. */
   figsOutside?: boolean;
+  /** Drawn over the photo, under the shade. */
+  backdrop?: ReactNode;
   children?: ReactNode;
 };
 
@@ -51,6 +53,7 @@ export function CineSection({
   figs,
   figsEyebrow,
   figsOutside,
+  backdrop,
   children,
 }: Props) {
   return (
@@ -60,6 +63,7 @@ export function CineSection({
     >
       {plate ? <SectionNumber num={plate.num} title={plate.title} /> : null}
       <Pic src={image.src} alt={image.alt} mobilePos={image.mobilePos} />
+      {backdrop}
       <div className="shade" />
       <div className="copy">
         <div className="inner">
