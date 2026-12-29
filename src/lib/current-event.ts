@@ -6,6 +6,9 @@ import { FALLBACK_EVENT, fromRow, type EventRow, type SiteEvent } from "@/lib/ev
 
 export const EVENT_CACHE_TAG = "event";
 
+/** Set to false to show the event on the website again. */
+const HIDE_EVENT = true;
+
 /**
  * The event the website promotes: the next published one that hasn't ended. Cached, expired
  * at once when the dashboard saves, and re-read about every minute so a finished event drops off.
@@ -15,6 +18,7 @@ export async function getCurrentEvent(): Promise<SiteEvent | null> {
   "use cache";
   cacheTag(EVENT_CACHE_TAG);
   cacheLife("minutes");
+  if (HIDE_EVENT) return null;
 
   const now = new Date();
   const fallback = Date.parse(FALLBACK_EVENT.endsAt) > now.getTime() ? FALLBACK_EVENT : null;
