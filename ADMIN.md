@@ -36,10 +36,17 @@ update public.admins set role = 'super_admin'
 where user_id = (select id from auth.users where email = 'you@example.com');
 ```
 
-## 2. Email alerts (optional, Resend)
+## 2. Email alerts (Resend)
 
-1. Create an account at <https://resend.com> and verify your sending domain (DNS records).
+Each new enquiry is saved to the dashboard and emailed to the studio; replying to that email replies
+to the person who wrote.
+
+1. Create an account at <https://resend.com> with the address that should receive enquiries.
 2. Create an API key.
+3. In `.env.local` set `RESEND_API_KEY` to the key and `LEAD_NOTIFY_TO` to that address.
+4. Run `npm run test:email`. It sends one test message and saves nothing.
+5. To send to other addresses, verify your domain in Resend (DNS records), then set
+   `LEAD_NOTIFY_FROM` to an address on it.
 
 ## 3. Environment variables
 
@@ -52,7 +59,7 @@ Locally in `.env.local`; online in Vercel → Project → Settings → Environme
 | `SUPABASE_SECRET_KEY` | Secret (or legacy `service_role`) key. Full database access: keep private |
 | `RESEND_API_KEY` | Optional |
 | `LEAD_NOTIFY_TO` | Who gets alerts; separate several with commas |
-| `LEAD_NOTIFY_FROM` | An address on your verified domain |
+| `LEAD_NOTIFY_FROM` | An address on your verified domain; empty uses Resend’s test sender |
 | `NEXT_PUBLIC_SITE_ORIGIN` | The live website address (`https://www.imaginereelstudios.com`) |
 | `ADMIN_HOST` | Optional. The dashboard's own subdomain (`admin.imaginereelstudios.com`) |
 
