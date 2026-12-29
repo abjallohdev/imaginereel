@@ -115,7 +115,7 @@ export function createEngine(): () => void {
   };
 
   /** While a dialog is up, wheel, keys and swipes belong to it, not to chapter navigation. */
-  const modalOpen = () => !!document.querySelector('[role="dialog"]');
+  const modalOpen = () => !!document.querySelector('[role="dialog"], .mobile-menu.open');
 
   /* ---- Smooth scroll ---- */
   root.classList.add("gsap-on");

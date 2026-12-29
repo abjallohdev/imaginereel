@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <LegalShell>
+    <LegalShell path="/privacy-policy">
       <PrivacyContent />
     </LegalShell>
   );

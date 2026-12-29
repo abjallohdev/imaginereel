@@ -282,15 +282,13 @@ body.pl-done .preloader{display:none}
 @media(prefers-reduced-motion:reduce){.preloader{display:none}}
 
 /* ---------- Mobile menu — panel-column reveal + masked link slide ---------- */
-@media(max-width:800px){.mobile-menu{display:flex}}
+.mobile-menu{display:flex}
 .mobile-menu{position:fixed;inset:0;z-index:36;flex-direction:column;justify-content:flex-start;color:var(--chalk);padding:0;background:none;pointer-events:none;overflow:hidden}
 .mobile-menu.open{pointer-events:auto}
 /* keep it invisible while closed so link-divider lines don't bleed over the
    page; delayed visibility on close lets the retract animation finish first */
-@media(max-width:800px){
-  .mobile-menu{visibility:hidden;transition:visibility 0s linear .72s}
-  .mobile-menu.open{visibility:visible;transition:visibility 0s}
-}
+.mobile-menu{visibility:hidden;transition:visibility 0s linear .72s}
+.mobile-menu.open{visibility:visible;transition:visibility 0s}
 .mm-panels{position:absolute;inset:0;display:flex;z-index:0}
 .mm-panels i{flex:1 1 0;height:100%;background:var(--ink);transform:translateY(-101%);transition:transform .62s cubic-bezier(.76,0,.24,1)}
 .mobile-menu.open .mm-panels i{transform:translateY(0)}
@@ -343,14 +341,12 @@ a.mbtn{text-decoration:none}
 .mm-contact p{margin:0;font-size:11px;line-height:1.7;letter-spacing:.03em;color:rgba(255,255,255,.5)}
 
 /* ---------- Morphing hamburger ⇄ X ---------- */
-@media(max-width:800px){
-  .menu-button{position:fixed;top:calc(5px + env(safe-area-inset-top,0px));right:20px;z-index:38;display:grid;gap:6px;width:28px;height:28px;padding:0;place-content:center;background:none;border:0;cursor:pointer}
-  .menu-button span{display:block;width:28px;height:1.6px;background:#fff;border-radius:2px;transform-origin:50% 50%;transition:transform .42s cubic-bezier(.76,0,.24,1),opacity .25s,background .3s}
-  .menu-button.is-open span{background:#fff}
-  .menu-button.is-open span:nth-child(1){transform:translateY(7.6px) rotate(45deg)}
-  .menu-button.is-open span:nth-child(2){transform:scaleX(.1);opacity:0}
-  .menu-button.is-open span:nth-child(3){transform:translateY(-7.6px) rotate(-45deg)}
-}
+.menu-button{position:fixed;top:calc(5px + env(safe-area-inset-top,0px));right:20px;z-index:38;display:grid;gap:6px;width:28px;height:28px;padding:0;place-content:center;background:none;border:0;cursor:pointer}
+.menu-button span{display:block;width:28px;height:1.6px;background:#fff;border-radius:2px;transform-origin:50% 50%;transition:transform .42s cubic-bezier(.76,0,.24,1),opacity .25s,background .3s}
+.menu-button.is-open span{background:#fff}
+.menu-button.is-open span:nth-child(1){transform:translateY(7.6px) rotate(45deg)}
+.menu-button.is-open span:nth-child(2){transform:scaleX(.1);opacity:0}
+.menu-button.is-open span:nth-child(3){transform:translateY(-7.6px) rotate(-45deg)}
 
 /* ---------- ≤800: full-screen hero, form as its own section, header CTAs ---------- */
 .lbl-short{display:none}

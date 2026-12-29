@@ -1,9 +1,5 @@
 /* Privacy + Disclaimer pages — ported from the original standalone pages, scoped to .legal. */
 .legal{background:var(--paper);color:var(--ink);min-height:100vh;font:300 16px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
-.legal .top{position:static;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 6vw;border-bottom:1px solid var(--line);height:auto;color:var(--ink);background:none}
-.legal .top img{width:150px;height:auto;display:block}
-.legal .back{font:500 10px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--ink);text-decoration:none;opacity:.7;white-space:nowrap}
-.legal .back:hover{opacity:1}
 .legal main{max-width:70ch;margin:0 auto;padding:72px 6vw 110px}
 .legal .eyebrow{font:600 10px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--olive);margin:0 0 22px}
 .legal h1{font:400 clamp(44px,7vw,68px)/.95 var(--serif);letter-spacing:-.03em;margin:0 0 18px;text-wrap:balance}
@@ -14,4 +10,4 @@
 .legal li{margin:0 0 6px}
 .legal a{color:var(--ink)}
 .legal .note{border-top:1px solid var(--line);margin-top:56px;padding-top:22px;font-size:13px;color:rgba(21,23,29,.6)}
-@media(max-width:800px){.legal .top{padding:18px 24px}.legal .top img{width:128px}.legal main{padding:52px 24px 90px}.legal h2{font-size:26px}}
+@media(max-width:800px){.legal main{padding:52px 24px 90px}.legal h2{font-size:26px}}
