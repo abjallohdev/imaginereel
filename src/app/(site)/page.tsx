@@ -1,7 +1,7 @@
 import { Analytics } from "@/components/site/analytics";
 import { Preloader } from "@/components/site/preloader";
 import { CalendlyProvider } from "@/components/site/calendly";
-import { SiteChrome } from "@/components/site/site-chrome";
+import { SiteMenu } from "@/components/site/site-menu";
 import { MotionProvider } from "@/components/site/motion-provider";
 import { Hero } from "@/components/site/hero";
 import { EnquiryChapter } from "@/components/site/enquiry-chapter";
@@ -47,7 +47,7 @@ const eventJsonLd = (event: SiteEvent) => ({
 
 export default async function Home() {
   const [event, content, showcase] = await Promise.all([getCurrentEvent(), getSiteContent(), getShowcase()]);
-  const { email, location } = content.contact;
+  const { email } = content.contact;
 
   const hasWork = showcase.work.length + showcase.testimonials.length > 0;
   const hasServices = showcase.services.length > 0;
@@ -89,10 +89,6 @@ export default async function Home() {
   };
   const [film, sound, stills, process_] = CHAPTERS;
 
-  const pages = [
-    ...(hasWork ? [{ href: "#work" as const, label: "Work" }] : []),
-    ...(hasServices ? [{ href: "#services" as const, label: "Services" }] : []),
-  ];
   return (
     <CalendlyProvider>
       <Analytics />
@@ -104,12 +100,7 @@ export default async function Home() {
         />
       ) : null}
       <Preloader />
-      <SiteChrome
-        eventName={event ? eventTitle(event) : null}
-        location={location}
-        email={email}
-        pages={pages}
-      />
+      <SiteMenu path="/" />
       <div id="smooth-wrapper">
         <div id="smooth-content">
           <main id="top">

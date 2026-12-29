@@ -3,10 +3,6 @@
 .gallery h1,.gallery h2,.gallery p,.gallery ul{margin:0;padding:0;list-style:none}
 .gallery a{color:inherit}
 .gallery button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
-.gallery .ga-top{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 6vw;border-bottom:1px solid rgba(255,255,255,.12)}
-.gallery .ga-top img{width:150px;height:auto;filter:invert(1) hue-rotate(180deg)}
-.gallery .ga-top nav{display:flex;gap:28px}
-.gallery .ga-top nav a{font-size:11px;letter-spacing:.15em;text-transform:uppercase;text-decoration:none}
 .gallery main{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:72px 6vw 96px}
 .gallery h1{font:300 clamp(46px,7vw,96px)/1.05 var(--serif);margin-bottom:40px}
 .gallery h1 strong{font-weight:600;color:var(--gold)}
@@ -33,4 +29,4 @@
 .gallery .ga-close{align-self:flex-end;font-size:11px;letter-spacing:.15em;text-transform:uppercase}
 .gallery .ga-foot{padding:32px 6vw;border-top:1px solid rgba(255,255,255,.12);text-align:center;font-size:12px;color:rgba(255,255,255,.65)}
 .gallery .ga-foot .social-links{justify-content:center}
-@media(max-width:600px){.gallery .ga-top{flex-direction:column;gap:14px}.gallery main{padding:48px 24px 64px}}
+@media(max-width:600px){.gallery main{padding:48px 24px 64px}}

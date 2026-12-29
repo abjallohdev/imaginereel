@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Analytics } from "@/components/site/analytics";
 import { SocialLinks } from "@/components/site/social-links";
+import { SiteMenu } from "@/components/site/site-menu";
 import { SITE } from "@/lib/content";
 import { getSiteContent } from "@/lib/current-content";
 import "@/styles/about.css";
@@ -86,132 +87,124 @@ export default async function AboutPage() {
   const { contact, social } = await getSiteContent();
   const { email, location } = contact;
   return (
-    <div className="about">
-      <header className="ab-top">
-        <Link href="/" aria-label={`${SITE.name} home`}>
-          <Image src="/assets/wordmark.png" alt={SITE.name} width={1600} height={162} unoptimized />
-        </Link>
-        <nav aria-label="Primary">
-          <Link href="/">Home</Link>
-          <Link href="/#hire">Hire</Link>
-          <Link href="/#contact">Contact</Link>
-        </nav>
-      </header>
-
-      <main>
-        <section className="ab-hero">
-          <Image src="/assets/brand/bulb.png" alt="" width={298} height={480} priority unoptimized />
-          <p className="ab-eyebrow">About us</p>
-          <h1>
-            Imagination <strong>to Life.</strong>
-          </h1>
-          <p className="ab-lede">
-            We are a multidisciplinary creative production and development hub, turning imagination into reality through
-            storytelling, technology, education and innovation.
+    <>
+      <SiteMenu path="/about" />
+      <div className="about">
+        <main>
+          <section className="ab-hero">
+            <Image src="/assets/brand/bulb.png" alt="" width={298} height={480} priority unoptimized />
+            <p className="ab-eyebrow">About us</p>
+            <h1>
+              Imagination <strong>to Life.</strong>
+            </h1>
+            <p className="ab-lede">
+              We are a multidisciplinary creative production and development hub, turning imagination into reality through
+              storytelling, technology, education and innovation.
+            </p>
+          </section>
+  
+          <section>
+            <p className="ab-eyebrow">Why we exist</p>
+            <h2>
+              To unlock the creative potential <strong>within humanity.</strong>
+            </h2>
+            <p className="ab-lede">
+              We exist to transform imagination into reality, human potential into achievement and creativity into a force for
+              positive change.
+            </p>
+            <Columns items={PURPOSE} />
+          </section>
+  
+          <section>
+            <p className="ab-eyebrow">Our story</p>
+            <h2>
+              Imagination is the beginning <strong>of transformation.</strong>
+            </h2>
+            <Columns items={STORY} />
+          </section>
+  
+          <section>
+            <p className="ab-eyebrow">Our name</p>
+            <Name />
+            <Columns
+              items={[
+                ["Children", "The lowercase letters represent children: curiosity, imagination and possibility."],
+                ["Adults", "The uppercase letters represent adults: experience, knowledge and responsibility."],
+                ["The connection", "Every adult was once a child. Maturity should develop imagination, not destroy it."],
+              ]}
+            />
+          </section>
+  
+          <section>
+            <p className="ab-eyebrow">One identity, four divisions</p>
+            <h2>
+              Each colour is a division. <strong>Together they are us.</strong>
+            </h2>
+            <ul className="ab-divisions">
+              {DIVISIONS.map((d) => (
+                <li key={d.name}>
+                  <Image src={`/assets/brand/bulb-${d.bulb}.png`} alt="" width={293} height={480} unoptimized />
+                  <h3 className="brand">iMAGiNEREEL {d.name}</h3>
+                  <p className="ab-line">{d.line}</p>
+                  <p>{d.text}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+  
+          <section>
+            <p className="ab-eyebrow">The creative cycle</p>
+            <h2>
+              From an idea <strong>to meaningful impact.</strong>
+            </h2>
+            <ol className="ab-cycle">
+              {CYCLE.map(([title, text]) => (
+                <li key={title}>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+  
+          <section>
+            <p className="ab-eyebrow">Our values</p>
+            <h2>
+              Standards of behaviour, <strong>not decoration.</strong>
+            </h2>
+            <Columns items={VALUES} />
+          </section>
+  
+          <section>
+            <p className="ab-eyebrow">Our manifesto</p>
+            <h2>
+              Before there was creation, <strong>there was imagination.</strong>
+            </h2>
+            <Columns items={MANIFESTO} />
+          </section>
+  
+          <section className="ab-close">
+            <blockquote>“Imagination is the power to give life to thought.”</blockquote>
+            <div className="ab-ctas">
+              <Link href="/#contact">Start a project</Link>
+              <Link href="/gallery">See our work</Link>
+              <Link href="/#hire">Hire the space</Link>
+            </div>
+          </section>
+        </main>
+  
+        <div className="ab-foot">
+          <p>
+            <span className="brand">{SITE.name}</span> · {location}
           </p>
-        </section>
-
-        <section>
-          <p className="ab-eyebrow">Why we exist</p>
-          <h2>
-            To unlock the creative potential <strong>within humanity.</strong>
-          </h2>
-          <p className="ab-lede">
-            We exist to transform imagination into reality, human potential into achievement and creativity into a force for
-            positive change.
+          <p>
+            <a href={`mailto:${email}`}>{email}</a> · <Link href="/privacy-policy">Privacy</Link> ·{" "}
+            <Link href="/disclaimer">Disclaimer</Link>
           </p>
-          <Columns items={PURPOSE} />
-        </section>
-
-        <section>
-          <p className="ab-eyebrow">Our story</p>
-          <h2>
-            Imagination is the beginning <strong>of transformation.</strong>
-          </h2>
-          <Columns items={STORY} />
-        </section>
-
-        <section>
-          <p className="ab-eyebrow">Our name</p>
-          <Name />
-          <Columns
-            items={[
-              ["Children", "The lowercase letters represent children: curiosity, imagination and possibility."],
-              ["Adults", "The uppercase letters represent adults: experience, knowledge and responsibility."],
-              ["The connection", "Every adult was once a child. Maturity should develop imagination, not destroy it."],
-            ]}
-          />
-        </section>
-
-        <section>
-          <p className="ab-eyebrow">One identity, four divisions</p>
-          <h2>
-            Each colour is a division. <strong>Together they are us.</strong>
-          </h2>
-          <ul className="ab-divisions">
-            {DIVISIONS.map((d) => (
-              <li key={d.name}>
-                <Image src={`/assets/brand/bulb-${d.bulb}.png`} alt="" width={293} height={480} unoptimized />
-                <h3 className="brand">iMAGiNEREEL {d.name}</h3>
-                <p className="ab-line">{d.line}</p>
-                <p>{d.text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section>
-          <p className="ab-eyebrow">The creative cycle</p>
-          <h2>
-            From an idea <strong>to meaningful impact.</strong>
-          </h2>
-          <ol className="ab-cycle">
-            {CYCLE.map(([title, text]) => (
-              <li key={title}>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section>
-          <p className="ab-eyebrow">Our values</p>
-          <h2>
-            Standards of behaviour, <strong>not decoration.</strong>
-          </h2>
-          <Columns items={VALUES} />
-        </section>
-
-        <section>
-          <p className="ab-eyebrow">Our manifesto</p>
-          <h2>
-            Before there was creation, <strong>there was imagination.</strong>
-          </h2>
-          <Columns items={MANIFESTO} />
-        </section>
-
-        <section className="ab-close">
-          <blockquote>“Imagination is the power to give life to thought.”</blockquote>
-          <div className="ab-ctas">
-            <Link href="/#contact">Start a project</Link>
-            <Link href="/gallery">See our work</Link>
-            <Link href="/#hire">Hire the space</Link>
-          </div>
-        </section>
-      </main>
-
-      <div className="ab-foot">
-        <p>
-          <span className="brand">{SITE.name}</span> · {location}
-        </p>
-        <p>
-          <a href={`mailto:${email}`}>{email}</a> · <Link href="/privacy-policy">Privacy</Link> ·{" "}
-          <Link href="/disclaimer">Disclaimer</Link>
-        </p>
-        <SocialLinks values={social} />
+          <SocialLinks values={social} />
+        </div>
+        <Analytics />
       </div>
-      <Analytics />
-    </div>
+    </>
   );
 }

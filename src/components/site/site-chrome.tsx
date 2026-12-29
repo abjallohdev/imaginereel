@@ -6,11 +6,11 @@ import { NAV_LINKS, SITE } from "@/lib/content";
 import { CalendarIcon, MButton, MLink } from "./mbtn";
 import { useCalendly } from "./calendly";
 
-function Wordmark({ menuClose, onClick }: { menuClose?: boolean; onClick?: () => void }) {
+function Wordmark({ href, menuClose, onClick }: { href: string; menuClose?: boolean; onClick?: () => void }) {
   return (
     <a
       className="wordmark"
-      href="#top"
+      href={href}
       aria-label={`${SITE.name} home`}
       {...(menuClose ? { "data-menu-close": "" } : {})}
       onClick={onClick}
@@ -22,11 +22,14 @@ function Wordmark({ menuClose, onClick }: { menuClose?: boolean; onClick?: () =>
 
 /** Fixed header, hamburger and the stripe-curtain mobile menu — they share one open state. */
 export function SiteChrome({
+  path,
   eventName,
   location,
   email,
   pages,
 }: {
+  /** The page the menu is on. Away from home, section links lead back to it. */
+  path: "/" | "/about" | "/gallery" | "/privacy-policy" | "/disclaimer";
   /** The Work and Services sections, when there is something to put in them. */
   pages: { href: "#work" | "#services"; label: string }[];
   eventName: string | null;
@@ -35,14 +38,19 @@ export function SiteChrome({
 }) {
   // A long name would collide with the header buttons.
   const eventLabel = eventName && eventName.length <= 16 ? eventName : "Event";
-  // Listed in the order they come on the scroll. With more links, "Process" makes way.
+  // Listed in the order they come on the scroll.
   const sections = NAV_LINKS.flatMap((l) => {
     const before = l.href === "#process" ? "#work" : l.href === "#hire" ? "#services" : null;
-    const extra = pages.filter((p) => p.href === before);
-    return l.href === "#process" && pages.length ? extra : [...extra, l];
+    return [...pages.filter((p) => p.href === before), l];
   });
-  const links = eventName ? [{ href: "#event", label: eventLabel }, ...sections] : sections;
-  const promo = eventName ? { href: "#event", label: eventLabel } : { href: "#hire", label: "Hire the space" };
+  const home = path === "/";
+  const to = (href: string) => (!home && href.startsWith("#") ? `/${href}` : href);
+  const links = (eventName ? [{ href: "#event", label: eventLabel }, ...sections] : sections).map(
+    ({ href, label }) => ({ href: to(href), label }),
+  );
+  const promo = eventName ? { href: to("#event"), label: eventLabel } : { href: to("#hire"), label: "Hire the space" };
+  // Separate pages stay on the bar; everything, these included, is in the hamburger menu.
+  const barLinks = links.filter((l) => l.href.startsWith("/") && !l.href.startsWith("/#"));
   const [open, setOpen] = useState(false);
   const { open: openCalendly } = useCalendly();
   const close = () => setOpen(false);
@@ -69,23 +77,32 @@ export function SiteChrome({
     };
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   return (
     <>
-      <header className={pages.length ? "site-header has-pages" : "site-header"} data-header>
-        <Wordmark />
+      <header className={home ? "site-header" : "site-header is-page"} data-header>
+        <Wordmark href={home ? "#top" : "/"} />
         <nav className="desktop-nav" aria-label="Primary navigation">
-          {links.map((l) => (
+          {barLinks.map((l) => (
             // Plain anchors: the scroll engine handles these.
-            <a key={l.href} href={l.href}>
+            <a key={l.href} href={l.href} aria-current={l.href === path ? "page" : undefined}>
               {l.label}
             </a>
           ))}
         </nav>
         <div className="header-ctas">
-          <MLink href={promo.href} icon={<CalendarIcon />}>
-            <span className="lbl-full">{promo.label}</span>
-            <span className="lbl-short">{promo.label}</span>
-          </MLink>
+          {eventName ? (
+            <MLink href={promo.href} icon={<CalendarIcon />}>
+              <span className="lbl-full">{promo.label}</span>
+              <span className="lbl-short">{promo.label}</span>
+            </MLink>
+          ) : null}
           <MButton icon={<CalendarIcon />} onClick={() => openCalendly()}>
             <span className="lbl-full">Book a call</span>
             <span className="lbl-short">Book a call</span>
@@ -95,7 +112,7 @@ export function SiteChrome({
 
       <button
         className={open ? "menu-button is-open" : "menu-button"}
-        aria-label="Open navigation"
+        aria-label={open ? "Close navigation" : "Open navigation"}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
@@ -114,11 +131,11 @@ export function SiteChrome({
         </div>
         <div className="mm-inner">
           <div className="mm-head">
-            <Wordmark menuClose onClick={close} />
+            <Wordmark href={home ? "#top" : "/"} menuClose onClick={close} />
           </div>
           <nav className="mm-nav" aria-label="Primary">
             {links.map((l, i) => (
-              <a key={l.href} href={l.href} onClick={close}>
+              <a key={l.href} href={l.href} onClick={close} aria-current={l.href === path ? "page" : undefined}>
                 <span className="mm-linkin">
                   <em>{String(i + 1).padStart(2, "0")}</em>
                   {l.label}

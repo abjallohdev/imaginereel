@@ -97,23 +97,28 @@
   .hero-still { animation: none; }
 }
 
-/* Seven nav links beside two buttons: tighten before they collide. */
+/* The bar keeps only Gallery, About and booking; the hamburger holds every link, at every width. */
 @media (min-width: 801px) {
-  .site-header { column-gap: 20px; }
-  .desktop-nav { gap: clamp(10px, 1.6vw, 28px); }
+  .site-header { grid-template-columns: 1fr auto auto; column-gap: clamp(16px, 2.4vw, 36px); padding-right: calc(3vw + 56px); }
+  .site-header .desktop-nav { grid-row: 1; grid-column: 2; justify-self: end; gap: clamp(16px, 2.4vw, 32px); }
+  .site-header .header-ctas { display: flex; grid-row: 1; grid-column: 3; width: auto; }
+  .site-header .header-ctas .mbtn { flex: none; width: 200px; }
+  .menu-button { top: calc(27px + env(safe-area-inset-top, 0px)); right: 3vw; }
+  .site-header.scrolled ~ .menu-button { top: calc(20px + env(safe-area-inset-top, 0px)); }
+  .site-header.is-page ~ .menu-button { top: calc(27px + env(safe-area-inset-top, 0px)); }
+  /* The open menu has room for two columns. */
+  .mm-inner { overflow-y: auto; }
+  .mm-head { height: 82px; padding: 0 3vw; }
+  .mm-nav { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6vw; width: 100%; max-width: 980px; margin: 0 auto; padding: 4vh 6vw 0; }
+  .mm-foot { width: 100%; max-width: 980px; margin: auto auto 0; padding: 28px 6vw 40px; }
+  .mm-ctas { flex-direction: row; margin-bottom: 0; }
 }
-/* Narrow desktops keep the navigation; the buttons give way (the hero card and contact remain). */
-@media (min-width: 801px) and (max-width: 1279px) {
-  .header-ctas { display: none; }
-  .desktop-nav { grid-column: 2 / 4; justify-self: end; }
+@media (max-width: 800px) {
+  .header-ctas .mbtn:only-child { grid-column: 1 / -1; }
 }
+body:has(.mobile-menu.open) { overflow: hidden; }
 
 .desktop-nav a { white-space: nowrap; }
-/* With Work and Services in the header, the buttons give way a little sooner. */
-@media (min-width: 1280px) and (max-width: 1379px) {
-  .site-header.has-pages .header-ctas { display: none; }
-  .site-header.has-pages .desktop-nav { grid-column: 2 / 4; justify-self: end; }
-}
 
 /* Space hire call-to-action. */
 .hire-cta {
@@ -376,9 +381,6 @@
   .site-header.scrolled:not(.on-light) .header-ctas .mbtn {
     background: rgba(255, 255, 255, 0.1);
   }
-  .site-header.scrolled.on-light ~ .menu-button:not(.is-open) span {
-    background: var(--ink);
-  }
 }
 
 /* The Sound section: drawn backdrop and play button. */
@@ -399,3 +401,34 @@
 .social-links { display: flex; flex-wrap: wrap; justify-content: inherit; gap: 4px 14px; margin-top: 8px; }
 .final-cta > footer .social-links a { color: inherit; }
 @media (max-width: 800px) { .final-cta > footer .social-links { justify-content: center; } }
+
+/* The same menu away from the home page: it takes its own space and stays dark, with no scroll engine. */
+.site-header.is-page { position: sticky; top: 0; background: rgba(14, 16, 21, 0.96); color: #fff; }
+.site-header.is-page .wordmark img { filter: invert(1); }
+.site-header.is-page .header-ctas .mbtn { border-color: rgba(255, 255, 255, 0.4); }
+.site-header.is-page .header-ctas .mbtn .mbtn-circle { background: rgba(255, 255, 255, 0.16); }
+@media (max-width: 800px) {
+  .site-header.is-page .header-ctas .mbtn { background: rgba(255, 255, 255, 0.1); }
+}
+.desktop-nav a[aria-current="page"], .mm-nav a[aria-current="page"] { color: #f5b82e; }
+.mobile-menu.open .mm-nav a:nth-child(8) .mm-linkin { transition-delay: 0.79s; }
+.mobile-menu.open .mm-nav a:nth-child(9) .mm-linkin { transition-delay: 0.86s; }
+.mobile-menu.open .mm-nav a:nth-child(10) .mm-linkin { transition-delay: 0.93s; }
+.site-header.scrolled.on-light ~ .menu-button:not(.is-open) span { background: var(--ink); }
+
+/* Hamburger hover: the lines shorten unevenly from the left; the close mark makes a quarter turn. */
+.menu-button { cursor: pointer; transition: rotate 0.45s cubic-bezier(0.76, 0, 0.24, 1); }
+.menu-button span {
+  justify-self: end;
+  transition: transform 0.42s cubic-bezier(0.76, 0, 0.24, 1), width 0.35s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.25s, background 0.3s;
+}
+@media (hover: hover) {
+  .menu-button:not(.is-open):hover span:nth-child(2) { width: 16px; }
+  .menu-button:not(.is-open):hover span:nth-child(3) { width: 22px; }
+  .menu-button.is-open:hover { rotate: 90deg; }
+}
+.menu-button:not(.is-open):focus-visible span:nth-child(2) { width: 16px; }
+.menu-button:not(.is-open):focus-visible span:nth-child(3) { width: 22px; }
+@media (prefers-reduced-motion: reduce) {
+  .menu-button, .menu-button span { transition: none; }
+}

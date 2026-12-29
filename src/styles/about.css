@@ -4,10 +4,6 @@
 .about ul,.about ol{padding:0;list-style:none}
 .about img{height:auto}
 .about a{color:inherit}
-.about .ab-top{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 6vw;border-bottom:1px solid rgba(255,255,255,.12)}
-.about .ab-top img{width:150px;filter:invert(1) hue-rotate(180deg)}
-.about .ab-top nav{display:flex;gap:28px}
-.about .ab-top nav a{font-size:11px;letter-spacing:.15em;text-transform:uppercase;text-decoration:none}
 .about section{max-width:1160px;margin:0 auto;padding:96px 6vw;border-top:1px solid rgba(145,132,91,.4)}
 .about .ab-hero,.about .ab-close{text-align:center;border-top:0}
 .about .ab-hero img{width:96px;margin:0 auto 36px}
@@ -40,9 +36,6 @@
 .about .ab-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:32px 6vw;border-top:1px solid rgba(255,255,255,.12);font-size:12px}
 @media(max-width:1000px){.about .ab-cols,.about .ab-divisions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){
-  .about .ab-top{padding:18px 24px}
-  .about .ab-top img{width:118px}
-  .about .ab-top nav{gap:16px}
   .about section{padding:64px 24px}
   .about .ab-cols,.about .ab-divisions{grid-template-columns:minmax(0,1fr);gap:32px;margin-top:40px}
   .about .ab-cycle li{grid-template-columns:44px minmax(0,1fr);gap:8px 12px}
