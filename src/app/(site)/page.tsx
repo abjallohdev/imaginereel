@@ -123,6 +123,7 @@ export default async function Home() {
             <HireSection num={num()} content={content.hire} />
             <ContactSection
               content={content.contact}
+              social={content.social}
               services={showcase.services.map(({ name, category }) => ({ name, category }))}
             />
           </main>

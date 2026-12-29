@@ -4,11 +4,12 @@
  * each section has to fit one screen.
  */
 import { z } from "zod";
+import { SOCIAL_NETWORKS } from "./social";
 
 export type ContentField = {
   name: string;
   label: string;
-  type: "text" | "textarea" | "lines" | "image" | "focus";
+  type: "text" | "textarea" | "lines" | "image" | "focus" | "url";
   default: string;
   max?: number;
   /** May be left blank on the website. */
@@ -184,6 +185,19 @@ export const SECTIONS = {
       ...picture("contact.jpg", "A single beam of warm light on a studio floor"),
     ],
   },
+  social: {
+    label: "Social links",
+    hint: "Shown at the foot of the website. Leave one empty to hide it",
+    anchor: "contact",
+    fields: SOCIAL_NETWORKS.map(([name, label]): ContentField => ({
+      name,
+      label: `${label} address`,
+      type: "url",
+      default: "",
+      max: 200,
+      optional: true,
+    })),
+  },
 } satisfies Record<string, Section>;
 
 export type SectionKey = keyof typeof SECTIONS;
@@ -215,6 +229,10 @@ export function sectionSchema(key: SectionKey) {
           const fail = (message: string) => ctx.addIssue({ code: "custom", message });
           if (f.type === "image") {
             if (v.length > 500 || !IMAGE.test(v)) fail("Not a valid image address");
+          } else if (f.type === "url") {
+            if (v && (v.length > f.max! || !/^https:\/\/[^\s"'<>]+\.[^\s"'<>]+$/.test(v))) {
+              fail("Enter the full address, starting https://");
+            }
           } else if (f.type === "focus") {
             if (!["left", "center", "right"].includes(v)) fail("Choose from the list");
           } else if (f.type === "lines") {

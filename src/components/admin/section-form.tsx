@@ -152,8 +152,8 @@ export function SectionForm({
     >
       <Card>
         <CardHeader>
-          <CardTitle>Words</CardTitle>
-          <CardDescription>Lengths are limited so the section fits one screen</CardDescription>
+          <CardTitle>{words.every((f) => f.type === "url") ? "Addresses" : "Words"}</CardTitle>
+          <CardDescription>{def.hint}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           {words.map((f) => (
@@ -181,7 +181,7 @@ export function SectionForm({
               ) : f.type === "textarea" || f.type === "lines" ? (
                 <Textarea id={f.name} rows={f.type === "lines" ? 5 : 4} aria-invalid={Boolean(errorFor(f.name))} {...register(f.name)} />
               ) : (
-                <Input id={f.name} maxLength={f.max} aria-invalid={Boolean(errorFor(f.name))} {...register(f.name)} />
+                <Input id={f.name} maxLength={f.max} type={f.type === "url" ? "url" : "text"} placeholder={f.type === "url" ? "https://" : undefined} aria-invalid={Boolean(errorFor(f.name))} {...register(f.name)} />
               )}
               {errorFor(f.name) ? <p className="text-xs text-destructive">{errorFor(f.name)}</p> : null}
             </div>
