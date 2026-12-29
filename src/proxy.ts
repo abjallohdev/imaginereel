@@ -48,4 +48,5 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/", "/view-site", "/admin", "/admin/:path*"] };
+// /attendance is here so staff phones stay signed in.
+export const config = { matcher: ["/", "/view-site", "/admin", "/admin/:path*", "/attendance", "/attendance/:path*"] };

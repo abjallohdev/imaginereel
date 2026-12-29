@@ -2,6 +2,7 @@ import {
   Building2,
   Calendar,
   CalendarCog,
+  ClipboardCheck,
   Camera,
   Clapperboard,
   FileSignature,
@@ -55,6 +56,7 @@ export const NAV: NavGroup[] = [
     items: [
       { label: "Studio calendar", href: "/admin/calendar", icon: Calendar },
       { label: "Crew", href: "/admin/schedule", icon: Users },
+      { label: "Attendance", href: "/admin/attendance", icon: ClipboardCheck, needs: "attendance" },
       { label: "Equipment", href: "/admin/equipment", icon: Camera },
     ],
   },
