@@ -44,3 +44,6 @@ next-env.d.ts
 
 # the brand book is internal: keep it out of the repository
 /public/assets/doc/
+
+# python
+__pycache__/
