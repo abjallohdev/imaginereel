@@ -380,3 +380,17 @@
     background: var(--ink);
   }
 }
+
+/* The Sound section: drawn backdrop and play button. */
+.viz-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
+.viz { margin-top: 30px; text-align: center; }
+.viz button { padding: 13px 24px; cursor: pointer; color: #fff; background: transparent; border: 1px solid rgba(255, 255, 255, 0.5); border-radius: 999px; font: 600 10px/1 var(--sans); letter-spacing: 0.18em; text-transform: uppercase; }
+.viz button[aria-pressed="true"] { background: #fff; border-color: #fff; color: #15171d; }
+@media (hover: hover) { .viz button:hover { background: #fff; border-color: #fff; color: #15171d; } }
+.viz p { margin-top: 10px; font-size: 12px; }
+@media (max-width: 800px), (max-height: 760px) { .viz { margin-top: 20px; } }
+
+/* Effects drawn over the Film and Stills pictures. */
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.viz-end { text-align: right; }
+.scene-faint { opacity: 0.5; }

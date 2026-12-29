@@ -10,7 +10,7 @@ import { CONTACT_STEP_FIELDS, contactSchema, type ContactValues } from "@/lib/sc
 import { submitLead } from "@/lib/lead";
 import { ENQUIRY_TYPE_EVENT, SERVICE_EVENT, type EnquiryType } from "@/lib/enquiry-intent";
 import { ENQUIRY_TYPES, FALLBACK_ERROR, PREFERRED_CONTACT, SITE } from "@/lib/content";
-import { telHref, type SectionValues } from "@/lib/site-content";
+import { SECTIONS, telHref, type SectionValues } from "@/lib/site-content";
 import {
   Select,
   SelectContent,
@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Pic } from "@/components/site/parts";
+import { Spotlight } from "@/components/site/spotlight";
 import { StudioInput, StudioTextarea } from "./fields";
 import { UnderlineField } from "./underline-field";
 
@@ -171,6 +172,8 @@ export function ContactSection({
       aria-label="Contact the team"
     >
       <Pic src={content.image} alt={content.alt} mobilePos={`${content.focus} center`} />
+      {/* A photo uploaded in the dashboard is shown instead of the drawn light. */}
+      {content.image === SECTIONS.contact.fields.find((f) => f.name === "image")?.default ? <Spotlight /> : null}
       <div className="final-shade" />
       <div className="cf-scrim" />
       <div className="scanlines" />
