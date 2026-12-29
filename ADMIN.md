@@ -259,6 +259,11 @@ Cover pictures are stored in a public bucket: anyone who has a picture's long, r
 open it, even before the piece is published, and removing a piece does not delete its picture. Upload
 only finished, shareable images; delete files in Supabase, Storage, `portfolio-media`.
 
+**Gallery.** Everything published under **Portfolio** also appears on the website's **Gallery** page
+(`/gallery`). For a video, add a cover picture and paste its YouTube address under "Link to watch or
+listen": it plays on the page and can be opened on YouTube. A direct `.mp4` or `.webm` address plays
+too; any other link opens in a new tab.
+
 ## Production workflow
 
 Run all of `supabase/010-production.sql` once, after 009. **Do this before using the updated
