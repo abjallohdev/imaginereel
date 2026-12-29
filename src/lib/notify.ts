@@ -19,8 +19,9 @@ type Notice = {
 export async function notifyStudio(lead: Notice) {
   const key = process.env.RESEND_API_KEY;
   const to = process.env.LEAD_NOTIFY_TO;
-  const from = process.env.LEAD_NOTIFY_FROM;
-  if (!key || !to || !from) return;
+  // Resend's test sender works before a domain is verified, but only to the account's own address.
+  const from = process.env.LEAD_NOTIFY_FROM || `${SITE.name} <onboarding@resend.dev>`;
+  if (!key || !to) return;
 
   const lines = [
     `Type: ${INTENT_LABELS[lead.intent]}`,
