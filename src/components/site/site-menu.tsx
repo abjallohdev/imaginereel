@@ -7,7 +7,7 @@ import { SiteChrome } from "./site-chrome";
 
 /** The one menu every public page uses, filled from the dashboard. */
 export async function SiteMenu({ path }: { path: Parameters<typeof SiteChrome>[0]["path"] }) {
-  const [event, { contact }, showcase] = await Promise.all([getCurrentEvent(), getSiteContent(), getShowcase()]);
+  const [event, { contact, social }, showcase] = await Promise.all([getCurrentEvent(), getSiteContent(), getShowcase()]);
   const pages = [
     ...(showcase.work.length + showcase.testimonials.length ? [{ href: "#work" as const, label: "Work" }] : []),
     ...(showcase.services.length ? [{ href: "#services" as const, label: "Services" }] : []),
@@ -18,6 +18,7 @@ export async function SiteMenu({ path }: { path: Parameters<typeof SiteChrome>[0
       eventName={event ? eventTitle(event) : null}
       location={contact.location}
       email={contact.email}
+      social={social}
       pages={pages}
     />
   );

@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { NAV_LINKS, SITE } from "@/lib/content";
+import type { SectionValues } from "@/lib/site-content";
 import { CalendarIcon, MButton, MLink } from "./mbtn";
 import { useCalendly } from "./calendly";
+import { SocialLinks } from "./social-links";
 
 function Wordmark({ href, menuClose, onClick }: { href: string; menuClose?: boolean; onClick?: () => void }) {
   return (
@@ -26,6 +28,7 @@ export function SiteChrome({
   eventName,
   location,
   email,
+  social,
   pages,
 }: {
   /** The page the menu is on. Away from home, section links lead back to it. */
@@ -35,6 +38,7 @@ export function SiteChrome({
   eventName: string | null;
   location: string;
   email: string;
+  social: SectionValues;
 }) {
   // A long name would collide with the header buttons.
   const eventLabel = eventName && eventName.length <= 16 ? eventName : "Event";
@@ -161,6 +165,7 @@ export function SiteChrome({
             <div className="mm-contact">
               <p>{location}</p>
               <p>{email}</p>
+              <SocialLinks values={social} />
             </div>
           </div>
         </div>

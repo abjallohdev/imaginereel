@@ -432,3 +432,18 @@ body:has(.mobile-menu.open) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .menu-button, .menu-button span { transition: none; }
 }
+.mm-contact .social-links { justify-content: flex-start; margin-top: 14px; }
+.mm-contact .social-links a { color: #fff; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; padding: 4px 0; }
+.mm-contact .social-links a:hover { color: #f5b82e; }
+/* Phones: close up the rows so the menu, social links included, fits one screen. */
+.mm-inner { overflow-y: auto; }
+@media (max-width: 800px) {
+  .mm-linkin { padding: clamp(10px, 1.9vh, 22px) 0; }
+  .mm-foot { padding-top: 22px; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+  .mm-contact { margin-top: 18px; }
+}
+@media (max-width: 800px) and (max-height: 740px) {
+  .mm-nav { padding-top: 0; }
+  .mm-ctas { gap: 8px; margin-bottom: 0; }
+  .mm-ctas .mbtn { height: 46px; }
+}
