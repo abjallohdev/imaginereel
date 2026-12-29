@@ -415,3 +415,20 @@ body:has(.mobile-menu.open) { overflow: hidden; }
 .mobile-menu.open .mm-nav a:nth-child(9) .mm-linkin { transition-delay: 0.86s; }
 .mobile-menu.open .mm-nav a:nth-child(10) .mm-linkin { transition-delay: 0.93s; }
 .site-header.scrolled.on-light ~ .menu-button:not(.is-open) span { background: var(--ink); }
+
+/* Hamburger hover: the lines shorten unevenly from the left; the close mark makes a quarter turn. */
+.menu-button { cursor: pointer; transition: rotate 0.45s cubic-bezier(0.76, 0, 0.24, 1); }
+.menu-button span {
+  justify-self: end;
+  transition: transform 0.42s cubic-bezier(0.76, 0, 0.24, 1), width 0.35s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.25s, background 0.3s;
+}
+@media (hover: hover) {
+  .menu-button:not(.is-open):hover span:nth-child(2) { width: 16px; }
+  .menu-button:not(.is-open):hover span:nth-child(3) { width: 22px; }
+  .menu-button.is-open:hover { rotate: 90deg; }
+}
+.menu-button:not(.is-open):focus-visible span:nth-child(2) { width: 16px; }
+.menu-button:not(.is-open):focus-visible span:nth-child(3) { width: 22px; }
+@media (prefers-reduced-motion: reduce) {
+  .menu-button, .menu-button span { transition: none; }
+}
