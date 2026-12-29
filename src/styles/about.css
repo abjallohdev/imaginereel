@@ -1,0 +1,51 @@
+/* About page. Dark, with the brand book's gold; everything scoped to .about. */
+.about{--gold:#91845b;background:#111;color:#fff;min-height:100vh;font:300 16px/1.7 var(--sans);-webkit-font-smoothing:antialiased}
+.about h1,.about h2,.about h3,.about p,.about blockquote,.about ul,.about ol{margin:0}
+.about ul,.about ol{padding:0;list-style:none}
+.about img{height:auto}
+.about a{color:inherit}
+.about .ab-top{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 6vw;border-bottom:1px solid rgba(255,255,255,.12)}
+.about .ab-top img{width:150px;filter:invert(1) hue-rotate(180deg)}
+.about .ab-top nav{display:flex;gap:28px}
+.about .ab-top nav a{font-size:11px;letter-spacing:.15em;text-transform:uppercase;text-decoration:none}
+.about section{max-width:1160px;margin:0 auto;padding:96px 6vw;border-top:1px solid rgba(145,132,91,.4)}
+.about .ab-hero,.about .ab-close{text-align:center;border-top:0}
+.about .ab-hero img{width:96px;margin:0 auto 36px}
+.about .ab-eyebrow{font-size:11px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin-bottom:20px}
+.about h1,.about h2{font-family:var(--serif);font-weight:300;letter-spacing:-.01em;line-height:1.08;text-wrap:balance}
+.about h1{font-size:clamp(46px,8vw,104px)}
+.about h2{font-size:clamp(32px,4.4vw,58px);max-width:20ch}
+.about h1 strong,.about h2 strong{font-weight:600}
+.about h1 strong{display:block;color:var(--gold)}
+.about .ab-lede{font-size:clamp(17px,1.6vw,21px);max-width:56ch;margin-top:28px;color:rgba(255,255,255,.82);text-wrap:pretty}
+.about .ab-hero .ab-lede{margin-left:auto;margin-right:auto}
+.about h3{font:600 20px/1.3 var(--serif);color:var(--gold);margin-bottom:10px}
+.about p{color:rgba(255,255,255,.82)}
+.about .ab-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:44px 48px;margin-top:56px}
+.about .ab-name{font:300 clamp(30px,6vw,76px)/1.2 var(--serif);color:#fff}
+.about .ab-name b{font-weight:600;color:var(--gold)}
+.about .ab-divisions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 32px;margin-top:56px}
+.about .ab-divisions img{width:64px;margin-bottom:24px}
+.about .ab-divisions h3{color:#fff;font-size:17px;overflow-wrap:anywhere}
+.about .ab-divisions p{font-size:15px}
+.about .ab-divisions .ab-line{color:var(--gold);margin-bottom:10px}
+.about .ab-cycle{counter-reset:cycle;margin-top:56px}
+.about .ab-cycle li{counter-increment:cycle;display:grid;grid-template-columns:64px minmax(0,220px) minmax(0,1fr);align-items:baseline;gap:16px;padding:20px 0;border-top:1px solid rgba(255,255,255,.12)}
+.about .ab-cycle li::before{content:"0" counter(cycle);font:300 22px/1 var(--serif);color:var(--gold)}
+.about .ab-cycle h3{margin:0;color:#fff;font-size:24px}
+.about .ab-close blockquote{font:300 clamp(28px,4.2vw,54px)/1.2 var(--serif);color:var(--gold);max-width:22ch;margin:0 auto;text-wrap:balance}
+.about .ab-ctas{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:44px}
+.about .ab-ctas a{font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;border:1px solid rgba(255,255,255,.5);padding:16px 26px}
+.about .ab-ctas a:first-child{background:#fff;border-color:#fff;color:#111}
+.about .ab-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:32px 6vw;border-top:1px solid rgba(255,255,255,.12);font-size:12px}
+@media(max-width:1000px){.about .ab-cols,.about .ab-divisions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){
+  .about .ab-top{padding:18px 24px}
+  .about .ab-top img{width:118px}
+  .about .ab-top nav{gap:16px}
+  .about section{padding:64px 24px}
+  .about .ab-cols,.about .ab-divisions{grid-template-columns:minmax(0,1fr);gap:32px;margin-top:40px}
+  .about .ab-cycle li{grid-template-columns:44px minmax(0,1fr);gap:8px 12px}
+  .about .ab-cycle p{grid-column:2}
+  .about .ab-foot{padding:28px 24px}
+}

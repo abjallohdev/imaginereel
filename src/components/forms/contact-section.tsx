@@ -362,7 +362,7 @@ export function ContactSection({
           <br />© {SITE.year} <span className="brand">{SITE.shortName}</span>
         </p>
         <span className="foot-legal">
-          <Link href="/privacy-policy">Privacy</Link> &middot; <Link href="/disclaimer">Disclaimer</Link>
+          <Link href="/about">About</Link> &middot; <Link href="/privacy-policy">Privacy</Link> &middot; <Link href="/disclaimer">Disclaimer</Link>
         </span>
       </footer>
     </section>
