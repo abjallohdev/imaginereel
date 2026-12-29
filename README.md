@@ -64,3 +64,5 @@ npm run dev
 
 Work happens on feature branches off `main` and lands via pull request using Conventional Commits
 (`feat:`, `fix:`, `chore:`, `style:`…).
+
+Branch and commit conventions are in [CONTRIBUTING.md](CONTRIBUTING.md).
