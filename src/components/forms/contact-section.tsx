@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Pic } from "@/components/site/parts";
+import { SocialLinks } from "@/components/site/social-links";
 import { Spotlight } from "@/components/site/spotlight";
 import { StudioInput, StudioTextarea } from "./fields";
 import { UnderlineField } from "./underline-field";
@@ -38,7 +39,9 @@ const NO_SERVICE = "Not sure yet";
 export function ContactSection({
   content,
   services,
+  social,
 }: {
+  social: SectionValues;
   content: SectionValues;
   services: { name: string; category: string }[];
 }) {
@@ -366,6 +369,7 @@ export function ContactSection({
         </p>
         <span className="foot-legal">
           <Link href="/about">About</Link> &middot; <Link href="/privacy-policy">Privacy</Link> &middot; <Link href="/disclaimer">Disclaimer</Link>
+          <SocialLinks values={social} />
         </span>
       </footer>
     </section>

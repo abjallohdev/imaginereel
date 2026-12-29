@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Analytics } from "@/components/site/analytics";
+import { SocialLinks } from "@/components/site/social-links";
 import { SITE } from "@/lib/content";
 import { getSiteContent } from "@/lib/current-content";
 import "@/styles/about.css";
@@ -82,7 +83,8 @@ function Name() {
 }
 
 export default async function AboutPage() {
-  const { email, location } = (await getSiteContent()).contact;
+  const { contact, social } = await getSiteContent();
+  const { email, location } = contact;
   return (
     <div className="about">
       <header className="ab-top">
@@ -206,6 +208,7 @@ export default async function AboutPage() {
           <a href={`mailto:${email}`}>{email}</a> · <Link href="/privacy-policy">Privacy</Link> ·{" "}
           <Link href="/disclaimer">Disclaimer</Link>
         </p>
+        <SocialLinks values={social} />
       </div>
       <Analytics />
     </div>

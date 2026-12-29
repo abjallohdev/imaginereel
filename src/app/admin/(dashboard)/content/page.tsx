@@ -46,7 +46,7 @@ async function Sections() {
                   ) : (
                     // A section with words only: show the words.
                     <span className="flex aspect-video w-full items-center justify-center bg-muted px-4 text-center text-lg font-semibold">
-                      {values.line1} {values.line2}
+                      {values.line1 ? `${values.line1} ${values.line2}` : def.label}
                     </span>
                   )}
                   <CardHeader>

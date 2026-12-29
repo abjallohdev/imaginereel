@@ -160,6 +160,10 @@ Not editable here: the menu labels, the wordmark and logo, and the legal pages.
 The headings above the **Our work** and **Services & pricing** sections are edited here too. Run
 `supabase/012-section-headings.sql` once first.
 
+**Social links** (Instagram, Facebook, YouTube, TikTok, X, LinkedIn, WhatsApp) are added under
+**Pages & images → Social links**. Run `supabase/014-social-links.sql` once first. Only the addresses
+you fill in appear, at the foot of the home and About pages.
+
 ## Clients, pipeline and activity log
 
 Run all of `supabase/005-crm.sql` once. **Do this before using the updated dashboard:** until then,

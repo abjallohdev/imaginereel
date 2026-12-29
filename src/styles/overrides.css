@@ -394,3 +394,8 @@
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .viz-end { text-align: right; }
 .scene-faint { opacity: 0.5; }
+
+/* Links to the studio's social pages, at the foot of a page. */
+.social-links { display: flex; flex-wrap: wrap; justify-content: inherit; gap: 4px 14px; margin-top: 8px; }
+.final-cta > footer .social-links a { color: inherit; }
+@media (max-width: 800px) { .final-cta > footer .social-links { justify-content: center; } }
