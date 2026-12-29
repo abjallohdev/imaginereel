@@ -195,6 +195,7 @@ export default async function AboutPage() {
           <blockquote>“Imagination is the power to give life to thought.”</blockquote>
           <div className="ab-ctas">
             <Link href="/#contact">Start a project</Link>
+            <Link href="/gallery">See our work</Link>
             <Link href="/#hire">Hire the space</Link>
           </div>
         </section>
