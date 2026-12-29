@@ -301,6 +301,42 @@ you ever re-run an earlier SQL file, run 011 again.
 - Rooms, the crew list, staff accounts and the activity log are for admins.
 - The database enforces this, not only the screens.
 
+## Staff attendance
+
+Run `supabase/013-attendance.sql` once, after 012.
+
+**Set up**
+
+1. Add each person under **Crew**, if they aren't there already.
+2. **Attendance → Setup → Give login**: enter their email and choose salaried or freelance. A new login
+   gets a temporary password, shown once. It can clock in and see its own record, nothing else. If the
+   email belongs to a dashboard account, that account is used and its password doesn't change.
+3. On the tablet that stays at the studio, sign in to the dashboard, open **Attendance → Setup** and
+   choose **Use this device as the screen**. You are signed out on it and it shows only the code.
+   Keep it plugged in, online, and set never to sleep. If staff should use your main address, set the
+   screen up on that address: the code points to whichever address the screen was opened at.
+
+**Each day** staff point their phone camera at the screen, sign in the first time, and tap **Clock in**
+or **Clock out**. The code changes every 30 seconds and after each clock-in. After scanning they have
+two minutes to tap.
+
+**Managers** (administrators and project managers) see under **Attendance**:
+
+- who is in the building now (staff only, not visitors)
+- anyone who clocked in over 12 hours ago and never clocked out, listed under **Check**
+- each day's times, with a warning where one phone was used by two people
+- **Add entry** and **Edit** for flat batteries and forgotten clock-outs; a reason is required, and
+  your name is kept with it
+
+All times are GMT. Clocking in needs internet on the phone and the screen. **Remove login** stops
+someone clocking in and keeps their past records; removing a dashboard account on the Staff page does
+the same. Lost or replaced tablet: remove its screen under Setup.
+
+Tell staff what is recorded, who can see it and how long you keep it.
+
+Not built yet: expected start times and lateness, freelance call times, shoot leads marking people
+present, and monthly reports or exports.
+
 ## Good to know
 
 - A free Supabase project pauses after a period of inactivity. While paused, sign-ups fail and

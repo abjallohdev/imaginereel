@@ -1,7 +1,10 @@
 import "server-only";
+import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { randomInt } from "node:crypto";
+import { supabaseConfig } from "./config";
 import { isAdminRole, ROLES, toRole, type Role } from "./permissions";
 import { serviceClient } from "./supabase";
+import { passwordSchema, type PasswordValues } from "./team-schemas";
 
 export type Member = {
   id: string;
@@ -65,4 +68,22 @@ export async function isTopLevel(role: Role) {
   if (!isAdminRole(role)) return false;
   const { data, error } = await teamClient().from("admins").select("user_id").eq("role", "super_admin").limit(1);
   return !error && data.length === 0;
+}
+
+/** Changing your own password. The caller has already established whose session this is. */
+export async function changePassword(supabase: SupabaseClient, user: User, values: PasswordValues): Promise<{ error?: string }> {
+  const parsed = passwordSchema.safeParse(values);
+  const config = supabaseConfig();
+  if (!parsed.success || !config || !user.email) return { error: "Please check the highlighted fields." };
+
+  // Prove they know the current one, on a throwaway client that leaves this session alone.
+  const check = createClient(config.url, config.publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { error: wrong } = await check.auth.signInWithPassword({ email: user.email, password: parsed.data.current });
+  if (wrong) return { error: "Your current password isn’t right." };
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.next });
+  if (error) return { error: error.message.includes("weak") ? "That password is too weak." : "Couldn’t change it." };
+  return {};
 }

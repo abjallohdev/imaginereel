@@ -15,6 +15,7 @@ export const AREAS = [
   { value: "portfolio_items", label: "Portfolio" },
   { value: "testimonials", label: "Testimonials" },
   { value: "staff", label: "Staff" },
+  { value: "attendance", label: "Attendance" },
 ];
 
 export type ActivityEntry = {
@@ -52,8 +53,8 @@ const VERBS: Record<string, string> = { insert: "Added", update: "Changed", dele
 const words = (value: string) => value.replace(/_id$/, "").replace(/_/g, " ");
 
 export function describe(entry: ActivityEntry) {
-  if (entry.area === "staff") {
-    return `Staff: ${entry.action}`;
+  if (entry.area === "staff" || entry.area === "attendance") {
+    return `${entry.area === "staff" ? "Staff" : "Attendance"}: ${entry.action}`;
   }
   const noun = NOUNS[entry.area] ?? entry.area.replace(/s$/, "");
   return `${VERBS[entry.action] ?? entry.action} ${noun}`;

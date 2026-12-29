@@ -15,7 +15,8 @@ const FIELDS = [
   { name: "confirm", label: "New password again", autoComplete: "new-password" },
 ] as const;
 
-export function PasswordForm() {
+/** `action` is for people who aren’t dashboard members (the attendance page). */
+export function PasswordForm({ action = changeOwnPassword }: { action?: typeof changeOwnPassword }) {
   const [message, setMessage] = useState<{ text: string; failed: boolean }>();
   const {
     register,
@@ -34,7 +35,7 @@ export function PasswordForm() {
       onSubmit={(e) =>
         void handleSubmit(async (values) => {
           setMessage(undefined);
-          const result = await changeOwnPassword(values);
+          const result = await action(values);
           if (result.error) return setMessage({ text: result.error, failed: true });
           reset();
           setMessage({ text: "Password changed.", failed: false });

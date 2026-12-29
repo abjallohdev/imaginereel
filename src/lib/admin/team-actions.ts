@@ -1,13 +1,11 @@
 "use server";
 
-import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin, requireMember } from "./auth";
-import { supabaseConfig } from "./config";
 import { isAdminRole, ROLES, roleLabel, toRole, type Role } from "./permissions";
-import { isTopLevel, teamClient, temporaryPassword } from "./team";
-import { memberSchema, passwordSchema, type MemberValues, type PasswordValues } from "./team-schemas";
+import { changePassword, isTopLevel, teamClient, temporaryPassword } from "./team";
+import { memberSchema, type MemberValues, type PasswordValues } from "./team-schemas";
 
 type Result = { error?: string; password?: string };
 
@@ -121,18 +119,5 @@ export async function removeMember(id: string): Promise<Result> {
 
 export async function changeOwnPassword(values: PasswordValues): Promise<Result> {
   const { supabase, user } = await requireMember();
-  const parsed = passwordSchema.safeParse(values);
-  const config = supabaseConfig();
-  if (!parsed.success || !config || !user.email) return { error: "Please check the highlighted fields." };
-
-  // Prove they know the current one, on a throwaway client that leaves this session alone.
-  const check = createClient(config.url, config.publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { error: wrong } = await check.auth.signInWithPassword({ email: user.email, password: parsed.data.current });
-  if (wrong) return { error: "Your current password isn’t right." };
-
-  const { error } = await supabase.auth.updateUser({ password: parsed.data.next });
-  if (error) return { error: error.message.includes("weak") ? "That password is too weak." : "Couldn’t change it." };
-  return {};
+  return changePassword(supabase, user, values);
 }

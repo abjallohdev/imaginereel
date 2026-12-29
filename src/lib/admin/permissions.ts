@@ -16,6 +16,7 @@ export const AREAS = [
   "money", // quotes, invoices, payments, payouts
   "leads", // website enquiries
   "website", // pages, events, services, testimonials, publishing
+  "attendance", // who is in, and corrections. Server-checked only (see 013-attendance.sql)
 ] as const;
 export type Area = (typeof AREAS)[number];
 
@@ -26,8 +27,8 @@ export const ROLE_DEFS = {
   admin: { label: "Administrator", summary: "Everything, and staff accounts below admin", areas: AREAS },
   project_manager: {
     label: "Project Manager",
-    summary: "Projects, clients, bookings and schedules",
-    areas: ["projects", "work", "clients", "bookings", "schedule", "equipment", "paperwork", "portfolio"],
+    summary: "Projects, clients, bookings, schedules and attendance",
+    areas: ["projects", "work", "clients", "bookings", "schedule", "equipment", "paperwork", "portfolio", "attendance"],
   },
   producer: {
     label: "Producer",
