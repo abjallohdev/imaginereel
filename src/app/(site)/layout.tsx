@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import localFont from "next/font/local";
+import { Suspense } from "react";
 import "../globals.css";
 import "@/styles/site.css";
 import "@/styles/overrides.css";
@@ -63,18 +64,28 @@ const jsonLd = [
   },
 ];
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
+/** The studio's details for search engines. The email comes from the dashboard. */
+async function StructuredData() {
   const { email } = (await getSiteContent()).contact;
+  return jsonLd
+    .map((d) => ({ ...d, email }))
+    .map((d, i) => (
+      <script
+        key={i}
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(d).replace(/</g, "\\u003c") }}
+      />
+    ));
+}
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
-        {jsonLd.map((d) => ({ ...d, email })).map((d, i) => (
-          <script
-            key={i}
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(d).replace(/</g, "\\u003c") }}
-          />
-        ))}
+        {/* On its own boundary, so the page never waits for the database to start drawing. */}
+        <Suspense fallback={null}>
+          <StructuredData />
+        </Suspense>
         {children}
       </body>
     </html>
